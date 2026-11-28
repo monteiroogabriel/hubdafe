@@ -11,6 +11,7 @@ const actionGroups = [
 ] as const;
 
 const actionLabels: Record<string, string> = {
+  provider_profile_deleted: "Perfil de prestador excluído",
   profile_draft_created: "Rascunho de perfil criado",
   profile_draft_saved: "Rascunho de perfil atualizado",
   profile_submitted: "Perfil enviado para revisão",
@@ -43,7 +44,7 @@ const actionLabels: Record<string, string> = {
 };
 
 const groupActions: Record<string, string[]> = {
-  profiles: ["profile_draft_created", "profile_draft_saved", "profile_submitted", "profile_submission_withdrawn", "profile_revision_approved", "profile_revision_rejected", "profile_revision_state_changed", "provider_status_changed", "publication_consent_granted", "publication_consent_revoked", "approved", "rejected", "suspended", "reactivated"],
+  profiles: ["provider_profile_deleted", "profile_draft_created", "profile_draft_saved", "profile_submitted", "profile_submission_withdrawn", "profile_revision_approved", "profile_revision_rejected", "profile_revision_state_changed", "provider_status_changed", "publication_consent_granted", "publication_consent_revoked", "approved", "rejected", "suspended", "reactivated"],
   access: ["administrator_granted", "administrator_revoked", "provider_granted", "provider_revoked", "capability_granted", "capability_revoked", "user_roles_granted", "user_roles_revoked", "admin_capabilities_granted", "admin_capabilities_revoked"],
   categories: ["category_created", "category_updated", "category_deleted"],
   account: ["account_deletion_requested", "quote_accessed"],

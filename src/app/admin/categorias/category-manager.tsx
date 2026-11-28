@@ -11,7 +11,6 @@ export type Category = {
   slug: string;
   description: string;
   is_active: boolean;
-  sort_order: number;
 };
 
 type DialogView =
@@ -191,16 +190,10 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
                   <label className="field">Descrição <span className="sr-only">(opcional)</span>
                     <textarea name="description" defaultValue={category?.description} maxLength={500} rows={2} />
                   </label>
-                  <div className={styles.settings}>
-                    <label className="field">Ordem de exibição
-                      <input type="number" name="sort_order" defaultValue={category?.sort_order ?? 0}
-                        step={1} min={-2147483648} max={2147483647} required />
-                    </label>
-                    <label className={styles.checkbox}>
-                      <input type="checkbox" name="active" defaultChecked={category?.is_active ?? true} />
-                      Categoria ativa
-                    </label>
-                  </div>
+                  <label className={styles.checkbox}>
+                    <input type="checkbox" name="active" defaultChecked={category?.is_active ?? true} />
+                    Categoria ativa
+                  </label>
                 </>
               )}
               {error && <p className="notice error" role="alert">{error}</p>}

@@ -106,3 +106,27 @@
   font-weight: 700;
   color: var(--navy);
 }
+
+.group { margin-block: 1.5rem; }
+.group > h2 {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  margin: 0 0 .55rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.group > h2::before {
+  content: "";
+  width: .35rem;
+  height: 1.1rem;
+  border-radius: 4px;
+  background: var(--state-color, #748186);
+}
+.group[data-state="pending_review"] { --state-color: #a57621; }
+.group[data-state="approved"] { --state-color: #357657; }
+.group[data-state="rejected"] { --state-color: #ac6349; }
+.group[data-state="suspended"] { --state-color: #823d51; }
+.profile { overflow-wrap: anywhere; }
+.profile small { display: block; color: var(--muted); }
+.group .row { min-height: 50px; }

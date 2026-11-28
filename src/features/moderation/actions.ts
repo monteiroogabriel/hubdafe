@@ -5,15 +5,48 @@ import { z } from "zod";
 import { appUrl } from "@/lib/env";
 import { publicClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/security/auth";
-export async function decision(form:FormData){const {client}=await requireAdmin();const {error}=await client.rpc('decide_revision',{p_revision:String(form.get('revision')),p_approve:form.get('decision')==='approve',p_membership:form.get('membership')==='on',p_message:String(form.get('message')||''),p_note:String(form.get('note')||'')});if(error)redirect('/admin?notice=error');revalidatePath('/admin');redirect('/admin?notice=saved');}
-export async function suspension(form:FormData){const {client}=await requireAdmin();const {error}=await client.rpc('set_suspension',{p_provider:String(form.get('provider')),p_suspend:form.get('suspend')==='true',p_reason:String(form.get('reason')||'')});if(error)redirect('/admin?notice=error');revalidatePath('/admin');redirect('/admin?notice=saved');}
+export type ReviewDecisionErrors = { form?: string; message?: string; membership?: string };
+
+export async function decision(_previous: ReviewDecisionErrors, form: FormData): Promise<ReviewDecisionErrors> {
+  const { client } = await requireAdmin();
+  const revision = z.uuid().safeParse(form.get("revision"));
+  const choice = form.get("decision");
+  if (!revision.success || (choice !== "approve" && choice !== "reject")) {
+    return { form: "Selecione se deseja aprovar ou rejeitar a revisão." };
+  }
+
+  const message = z.string().trim().min(5).max(1000).safeParse(form.get("message"));
+  const note = z.string().trim().max(2000).safeParse(form.get("note"));
+  const membership = form.get("membership") === "on";
+  const errors: ReviewDecisionErrors = {};
+  if (!message.success) errors.message = "Escreva uma mensagem de 5 a 1.000 caracteres para o prestador.";
+  if (!membership) errors.membership = "Confirme que você revisou o perfil.";
+  if (!note.success) errors.form = "A nota interna deve ter até 2.000 caracteres.";
+  if (!message.success || !note.success || !membership) return errors;
+
+  const { error } = await client.rpc("decide_revision", {
+    p_revision: revision.data,
+    p_approve: choice === "approve",
+    p_membership: membership,
+    p_message: message.data,
+    p_note: note.data,
+  });
+  if (error) {
+    return { form: "Não foi possível registrar a decisão. Verifique se a revisão ainda está pendente e se o perfil está completo." };
+  }
+
+  revalidatePath("/admin");
+  redirect("/admin?notice=saved");
+}
+
 const categoryPath = "/admin/categorias";
+// Put new categories after the categories already prioritized on the home page.
+const unrankedCategoryOrder = 2_147_483_647;
 const categoryInput = z.object({
   id: z.union([z.uuid(), z.literal("")]),
   name: z.string().trim().min(2).max(80),
   slug: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   description: z.string().trim().max(500),
-  order: z.coerce.number().int().min(-2147483648).max(2147483647),
 });
 
 export async function categoryAction(form: FormData) {
@@ -23,9 +56,17 @@ export async function categoryAction(form: FormData) {
     name: form.get("name"),
     slug: form.get("slug"),
     description: form.get("description"),
-    order: form.get("sort_order"),
   });
   if (!parsed.success) return "invalid";
+
+  let order = unrankedCategoryOrder;
+  if (parsed.data.id) {
+    const { data: current, error: lookupError } = await client.from("categories")
+      .select("sort_order").eq("id", parsed.data.id).maybeSingle();
+    if (lookupError) return "error";
+    if (!current) return "missing";
+    order = current.sort_order;
+  }
 
   const { data, error } = await client.rpc("manage_category", {
     p_id: parsed.data.id || null,
@@ -33,7 +74,7 @@ export async function categoryAction(form: FormData) {
     p_slug: parsed.data.slug,
     p_description: parsed.data.description,
     p_active: form.get("active") === "on",
-    p_order: parsed.data.order,
+    p_order: order,
   });
   if (error) return error.code === "23505" ? "duplicate" : "error";
   if (!data) return "missing";
@@ -86,4 +127,18 @@ export async function grantAdministrator(
   const notice = !error && typeof data === "string" && outcomes.includes(data) ? data : "error";
   if (notice === "granted") revalidatePath("/admin/auditoria");
   return { notice, email };
+}
+
+export async function deleteProviderProfile(form: FormData) {
+  const { client } = await requireAdmin();
+  const id = z.uuid().safeParse(form.get("provider"));
+  if (!id.success || form.get("confirm") !== "on") redirect("/admin?notice=delete_failed");
+  const { data, error } = await client.rpc("admin_delete_provider_profile", { p_provider: id.data });
+  if (error || !data) redirect("/admin?notice=delete_failed");
+  for (const path of ["/admin", "/admin/auditoria", "/dashboard", "/dashboard/perfil", "/profissionais", "/sitemap.xml"]) {
+    revalidatePath(path);
+  }
+  revalidatePath("/profissionais/[slug]", "page");
+  revalidatePath("/admin/perfis/[id]", "page");
+  redirect("/admin?notice=deleted");
 }

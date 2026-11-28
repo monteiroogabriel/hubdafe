@@ -2,4 +2,64 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { sessionClient, technicalClient } from "@/lib/supabase/server";
 import { sameOrigin } from "@/lib/security/http";
-export async function POST(request:Request){if(!sameOrigin(request))return new NextResponse(null,{status:403});try{const data=z.object({name:z.string().max(120),size:z.number().int().positive().max(5*1024*1024),type:z.enum(['image/jpeg','image/png','image/webp','application/pdf'])}).parse(await request.json());const client=await sessionClient();const {data:{user}}=await client.auth.getUser();if(!user)return new NextResponse(null,{status:401});const {data:asset,error}=await client.rpc('reserve_upload',{p_name:data.name.replace(/[^\p{L}\p{N} ._-]/gu,''),p_size:data.size,p_kind:data.type==='application/pdf'?'pdf':'image'});if(error)throw error;const {data:signed,error:signError}=await technicalClient().storage.from('quarantine').createSignedUploadUrl(asset.object_key,{upsert:false});if(signError)throw signError;return NextResponse.json({id:asset.id,url:signed.signedUrl},{headers:{'Cache-Control':'no-store'}});}catch{return NextResponse.json({error:'Não foi possível reservar o upload. Verifique o limite de tamanho e a quota.'},{status:400});}}
+import { imageMaxBytes, imageMimeTypes } from "@/lib/storage/images";
+
+const uploadInput = z.object({
+  name: z.string().min(1).max(120),
+  size: z.number().int().positive().max(imageMaxBytes),
+  type: z.enum([...imageMimeTypes, "application/pdf"]),
+});
+
+export async function POST(request: Request) {
+  if (!sameOrigin(request)) {
+    return NextResponse.json({ error: "Abra o formulário no endereço do HUB e tente novamente." }, { status: 403 });
+  }
+
+  const input = uploadInput.safeParse(await request.json().catch(() => null));
+  if (!input.success) {
+    return NextResponse.json({ error: "Confira o formato e o tamanho do arquivo." }, { status: 400 });
+  }
+
+  const client = await sessionClient();
+  const { data: { user } } = await client.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Entre novamente para enviar imagens." }, { status: 401 });
+  }
+
+  if (!process.env.SUPABASE_SECRET_KEY) {
+    return NextResponse.json({ error: "O envio de imagens ainda não foi configurado neste ambiente." }, { status: 503 });
+  }
+
+  try {
+    const technical = technicalClient();
+    const { name, size, type } = input.data;
+    const { data: asset, error } = await client.rpc("reserve_upload", {
+      p_name: name.replace(/[^\p{L}\p{N} ._-]/gu, ""),
+      p_size: size,
+      p_kind: type === "application/pdf" ? "pdf" : "image",
+    });
+
+    if (error) {
+      const messages: Record<string, string> = {
+        FORBIDDEN: "Salve um rascunho do perfil antes de enviar imagens.",
+        FILE_LIMIT: "O arquivo ultrapassa o limite de tamanho.",
+        QUOTA_EXCEEDED: "Seu perfil atingiu o limite de armazenamento.",
+        UPLOAD_RATE_LIMIT: "Você atingiu o limite de envios por hora. Tente mais tarde.",
+      };
+      const message = messages[error.message];
+      if (!message) throw error;
+      return NextResponse.json({ error: message }, { status: 400 });
+    }
+
+    const { data: signed, error: signError } = await technical.storage.from("quarantine")
+      .createSignedUploadUrl(asset.object_key, { upsert: false });
+    if (signError) throw signError;
+
+    return NextResponse.json(
+      { id: asset.id, url: signed.signedUrl, path: signed.path, token: signed.token },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch {
+    return NextResponse.json({ error: "O armazenamento está indisponível. Tente novamente em instantes." }, { status: 502 });
+  }
+}

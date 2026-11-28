@@ -8,4 +8,12 @@ export type PublicProfile = {
  documents: { kind: string; key: string }[];
  services: { key: string; title: string; description: string; category: string; category_slug: string; photos: { key: string; alt: string }[] }[];
 };
+export type DirectoryProfile = Pick<PublicProfile,
+  "slug" | "display_name" | "professional_name" | "business_name" | "short_description" | "city" | "region"
+> & {
+  cities: string[];
+  image_key: string | null;
+  service_titles: string[];
+  category_slugs: string[];
+};
 export const statusNames: Record<string, string> = { draft: "Rascunho", pending_review: "Em revisão", approved: "Aprovado", rejected: "Revisar informações", suspended: "Suspenso", new: "Novo", viewed: "Visualizado", in_progress: "Em atendimento", closed: "Encerrado", spam: "Spam" };

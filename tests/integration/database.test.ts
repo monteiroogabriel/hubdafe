@@ -81,7 +81,7 @@ describe('Database authorization and publication',()=>{
   expect(await rpc("grant_administrator",[" CANDIDATE@example.test "])).toBe("granted");
   await identity(admin,"authenticated","aal2");
   expect(await rpc("grant_administrator",["candidate@example.test"])).toBe("already_administrator");
-  const audit = await db.query("select actor_user_id,entity_id from public.admin_audit_logs where action='user_roles_granted' and actor_user_id=$1 and entity_id=$2",[admin,target]);
+  const audit = await db.query("select actor_user_id,entity_id from public.admin_audit_logs where action='administrator_granted' and actor_user_id=$1 and entity_id=$2",[admin,target]);
   expect(audit.rows).toEqual([{actor_user_id:admin,entity_id:target}]);
 
   await identity(target);
@@ -101,4 +101,41 @@ describe('Database authorization and publication',()=>{
   expect((await db.query("select role from public.user_roles where role='administrator'")).rows).toEqual([{role:"administrator"}]);
  });
 
+});
+
+describe("Administrator profile deletion", () => {
+  it.each(["draft", "pending_review", "approved", "rejected", "suspended"])(
+    "deletes a %s profile and its revisions while preserving the account",
+    async (state) => {
+      await identity(b);
+      const revisionId = await rpc<string>("start_draft");
+      await rpc("save_revision", [revisionId, 1, input(category)]);
+      if (state !== "draft") await rpc("submit_revision", [revisionId, true]);
+      const { rows: [profile] } = await db.query<{ id: string; slug: string }>(
+        "select id, slug from public.provider_profiles where owner_user_id = $1", [b],
+      );
+      await expect(rpc("admin_delete_provider_profile", [profile.id])).rejects.toThrow("FORBIDDEN");
+      await identity(admin);
+      if (["approved", "rejected", "suspended"].includes(state)) {
+        await rpc("decide_revision", [revisionId, state !== "rejected", true, "Mensagem ao prestador", ""]);
+      }
+      if (state === "suspended") await rpc("set_suspension", [profile.id, true, "Motivo de teste"]);
+
+      expect(await rpc("admin_delete_provider_profile", [profile.id])).toBe(true);
+      expect(await rpc("admin_delete_provider_profile", [profile.id])).toBe(false);
+      const audit = await db.query("select actor_user_id from public.admin_audit_logs where entity_id=$1 and action='provider_profile_deleted'", [profile.id]);
+      expect(audit.rows).toEqual([{ actor_user_id: admin }]);
+      await identity(b);
+      expect(await rpc("account_enabled")).toBe(true);
+      expect((await db.query("select id from public.provider_revisions where id=$1", [revisionId])).rows).toEqual([]);
+      expect(await rpc("get_public_profile", [profile.slug])).toBeNull();
+    },
+  );
+
+  it("blocks deletion of the administrator's own profile", async () => {
+    await identity(admin);
+    await rpc("start_draft");
+    const result = await db.query<{id: string}>("select id from public.provider_profiles where owner_user_id=$1", [admin]);
+    await expect(rpc("admin_delete_provider_profile", [result.rows[0].id])).rejects.toThrow("SELF_MODERATION");
+  });
 });

@@ -10,6 +10,13 @@ const reviewFilters = [
   { value: "approved", metric: "approved", label: "Aprovados" },
   { value: "revisoes", metric: "pending_revisions", label: "Revisões pendentes" },
 ] as const;
+const reviewGroups = [
+  ["pending_review", "Revisões pendentes"],
+  ["draft", "Rascunhos"],
+  ["approved", "Aprovados"],
+  ["rejected", "Precisam de correção"],
+  ["suspended", "Suspensos"],
+] as const;
 const pageSize = 20;
 
 export default async function Admin({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -38,11 +45,20 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
   if (error) throw new Error("ADMIN_UNAVAILABLE");
   const counts = metrics as Record<string, number> | null;
 
+  const entries = (data ?? []).map(profile => {
+    const revisions = profile.revisions as unknown as { display_name: string; state: string }[];
+    const pending = revisions.find(item => item.state === "pending_review");
+    const group = pending && profile.status !== "suspended" ? "pending_review" : profile.status;
+    return { profile, pending, group, revision: pending ?? revisions[0] };
+  });
+
   return <>
     <h1>Revisão de prestadores</h1>
     <p>Avalie o vínculo com a igreja e os dados enviados antes de publicar.</p>
     {params.notice === "error" && <p className="notice error" role="status">A operação não foi concluída. Confira o estado da revisão, a validação do vínculo e a mensagem ao prestador.</p>}
     {params.notice === "saved" && <p className="notice success" role="status">Decisão registrada.</p>}
+    {params.notice === "deleted" && <p className="notice success" role="status">Perfil excluído.</p>}
+    {params.notice === "delete_failed" && <p className="notice error" role="alert">Não foi possível excluir o perfil. Atualize a lista e confira se ele ainda está disponível.</p>}
     <dl className={styles.metrics} aria-label="Resumo de prestadores">
       {reviewFilters.map(({ metric, label }) =>
         <div key={metric}>
@@ -53,30 +69,27 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
     </dl>
     <ReviewFilter value={filter} options={filterOptions} />
     {!data?.length && <p className="notice">{pendingOnly ? "Nenhuma revisão aguardando decisão." : "Nenhum prestador encontrado."}</p>}
-    {data && data.length > 0 && <ul className={styles.list} aria-label="Prestadores">
-      {data.map(profile => {
-        const revisions = profile.revisions as unknown as { id: string; display_name: string; state: string }[];
-        const pending = revisions.find(revision => revision.state === "pending_review");
-        const revision = pending ?? revisions[0];
-        return <li key={profile.id}>
-          <Link className={styles.row} href={`/admin/perfis/${profile.id}`}>
-            <div className={styles.profile}>
-              <h2>{revision?.display_name || "Perfil sem nome"}</h2>
-              <div className={styles.states}>
-                <span className="badge">{statusNames[profile.status]}</span>
-                {pending && profile.status !== "pending_review" && (
-                  <span className={styles.pending}>Revisão pendente</span>
-                )}
+    {reviewGroups.map(([state, label]) => {
+      const profiles = entries.filter(entry => entry.group === state);
+      if (!profiles.length) return null;
+      return <section key={state} className={styles.group} data-state={state} aria-labelledby={state}>
+        <h2 id={state}>{label}</h2>
+        <ul className={styles.list}>
+          {profiles.map(({ profile, revision, pending }) => <li key={profile.id}>
+            <Link className={styles.row} href={`/admin/perfis/${profile.id}`}>
+              <div className={styles.profile}>
+                <strong>{revision?.display_name || "Perfil sem nome"}</strong>
+                {pending && profile.status !== "pending_review" &&
+                  <small>{statusNames[profile.status]} · Alterações em revisão</small>}
               </div>
-            </div>
-            <span className={styles.action}>
-              <span>{pending ? "Revisar" : "Ver perfil"}</span>
-              <ChevronRight size={19} aria-hidden="true" />
-            </span>
-          </Link>
-        </li>;
-      })}
-    </ul>}
+              <span className={styles.action}>
+                {pending ? "Revisar" : "Ver perfil"} <ChevronRight size={19} aria-hidden="true" />
+              </span>
+            </Link>
+          </li>)}
+        </ul>
+      </section>;
+    })}
     {(page > 1 || page * pageSize < (count || 0)) && (
       <nav className="pagination" aria-label="Páginas de prestadores">
         {page > 1 && <Link href={`?estado=${filter}&pagina=${page - 1}`}>Anterior</Link>}

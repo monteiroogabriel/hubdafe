@@ -1,15 +1,15 @@
 import "server-only";
 import { backendConfigured } from "@/lib/env";
 import { publicClient } from "@/lib/supabase/server";
-import type { Category, PublicProfile } from "@/types/domain";
-export async function directory(query = "", category = "", city = "", page = 1): Promise<{ items: PublicProfile[]; total: number; unavailable: boolean }> {
-  if (!backendConfigured()) return { items: [], total: 0, unavailable: true };
-  const { data, error } = await publicClient().rpc("search_directory", { p_query: query, p_category: category, p_city: city, p_page: page });
+import type { Category, DirectoryProfile, PublicProfile } from "@/types/domain";
+export async function directoryIndex(): Promise<DirectoryProfile[] | null> {
+  if (!backendConfigured()) return null;
+  const { data, error } = await publicClient().rpc("public_directory_index");
   if (error) {
-    console.error("[directory] search_directory RPC failed", { code: error.code, message: error.message });
-    return { items: [], total: 0, unavailable: true };
+    console.error("[directory] public_directory_index RPC failed", { code: error.code, message: error.message });
+    return null;
   }
-  return { ...(data as { items: PublicProfile[]; total: number }), unavailable: false };
+  return data as DirectoryProfile[];
 }
 export async function categories(): Promise<Category[]> {
   if (!backendConfigured()) return [];

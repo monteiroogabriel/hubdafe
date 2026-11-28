@@ -61,7 +61,7 @@ export function HomeServiceCarousel({ categories }: { categories: Category[] }) 
         {categories.slice(0, 5).map(category => {
           const image = serviceImages[category.slug];
           return (
-            <Link className="home-service-card" href={`/profissionais?${new URLSearchParams({ categoria: category.slug })}`} key={category.slug} aria-label={`Encontrar profissionais de ${category.name}`}>
+          <Link className="home-service-card" href={`/profissionais?${new URLSearchParams({ categoria: category.slug, origem: "destaques" })}`} key={category.slug} aria-label={`Encontrar profissionais de ${category.name}`}>
               <div className={`home-service-photo${image ? "" : " home-service-photo-fallback"}`}>
                 <Image src={image ? `/images/services/${image}.webp` : "/brand/hub-da-fe.png"} alt="" width={800} height={500} loading="lazy" />
               </div>

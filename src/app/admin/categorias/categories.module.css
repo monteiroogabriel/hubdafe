@@ -239,24 +239,10 @@
   overflow-wrap: anywhere;
 }
 
-.settings,
 .checkbox {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.settings {
-  flex-wrap: wrap;
-  gap: 10px 20px;
-}
-
-.settings :global(.field) {
-  width: 10rem;
-  margin-bottom: 0;
-}
-
-.checkbox {
   min-height: 44px;
   font-size: .88rem;
 }

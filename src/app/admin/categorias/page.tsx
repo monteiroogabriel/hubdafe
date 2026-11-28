@@ -8,8 +8,8 @@ export default async function Categories() {
 
   for (let offset = 0; ; offset += batchSize) {
     const { data, error } = await client.from("categories")
-      .select("id,name,slug,description,is_active,sort_order")
-      .order("sort_order").order("name").order("id")
+      .select("id,name,slug,description,is_active")
+      .order("name").order("id")
       .range(offset, offset + batchSize - 1);
 
     if (error) throw new Error("CATEGORIES_UNAVAILABLE");

@@ -1,0 +1,68 @@
+.profileSlots {
+  align-items: start;
+}
+
+.slot,
+.carousel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.slot h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.slot :global(.actions) {
+  margin-top: 10px;
+}
+
+.preview {
+  display: block;
+  max-width: 100%;
+  border-radius: 8px;
+  object-fit: contain;
+  background: var(--surface-muted);
+}
+
+.carousel {
+  width: min(100%, 520px);
+  margin: 12px 0;
+}
+
+.slide {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  background: var(--surface-muted);
+}
+
+.slide img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+.controls button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+}
+
+.controls button:disabled {
+  cursor: default;
+}

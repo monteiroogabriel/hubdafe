@@ -1,0 +1,43 @@
+.review {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.review section {
+  min-width: 0;
+}
+
+.review img {
+  max-width: 100%;
+}
+
+.headingActions {
+  margin-bottom: 16px;
+}
+
+.multiline {
+  white-space: pre-line;
+}
+
+.documentImage {
+  object-fit: cover;
+}
+
+.decisionButtons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.decisionButtons button {
+  min-width: 0;
+  padding-inline: 12px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+@media (max-width: 460px) {
+  .decisionButtons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

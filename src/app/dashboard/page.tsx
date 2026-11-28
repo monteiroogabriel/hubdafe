@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight, Globe2, UserRound } from "lucide-react";
 import { requireUser } from "@/lib/security/auth";
 import { publication } from "@/features/providers/actions";
 import { statusNames } from "@/types/domain";
+import styles from "./overview.module.css";
 
 export default async function Dashboard() {
   const { client, user } = await requireUser();
@@ -29,14 +30,16 @@ export default async function Dashboard() {
         <p>Acompanhe seu perfil e sua publicação.</p>
       </div>
       <div className="dashboard-overview">
-        <section className="dashboard-tile dashboard-profile">
+        <section className={`dashboard-tile dashboard-profile ${styles.profile}`} data-status={profile?.status}>
           <div className="tile-top">
-            <span className="tile-icon"><UserRound size={22} aria-hidden="true" /></span>
-            <span className="badge">{profile ? statusNames[profile.status] : "Perfil ainda não criado"}</span>
+            <span className={`tile-icon ${styles.icon}`}><UserRound size={22} aria-hidden="true" /></span>
+            <span className={`badge ${styles.status}`} data-status={profile?.status}>{profile ? statusNames[profile.status] : "Perfil ainda não criado"}</span>
           </div>
           <h2>Meu perfil e serviços</h2>
           <p>{profile ? "Atualize suas informações e gerencie os serviços que você oferece." : "Você ainda não tem um perfil de prestador. Quando quiser oferecer serviços, crie seu perfil e envie para avaliação da liderança."}</p>
-          {revision && <p className="fine">Última versão: {statusNames[revision.state]}</p>}
+          {revision && <p className={styles.revision}>
+            Última versão: <span className={`badge ${styles.status}`} data-status={revision.state}>{statusNames[revision.state]}</span>
+          </p>}
           {revision?.provider_message && <p className="notice">{revision.provider_message}</p>}
           <Link className="button" href="/dashboard/perfil">
             {profile ? "Editar perfil" : "Criar meu perfil"} <ArrowRight size={17} aria-hidden="true" />

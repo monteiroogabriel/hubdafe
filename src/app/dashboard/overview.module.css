@@ -3,7 +3,12 @@
   border-color: #afcbb5;
 }
 
-.profile:is([data-status="pending_review"], [data-status="rejected"]) {
+.profile[data-status="pending_review"] {
+  background: #fffbeb;
+  border-color: #dcc487;
+}
+
+.profile[data-status="rejected"] {
   background: #fff7f6;
   border-color: #e5b6b0;
 }
@@ -14,8 +19,14 @@
   background: #e4f3e7;
 }
 
-.profile .status:is([data-status="pending_review"], [data-status="rejected"]),
-.profile:is([data-status="pending_review"], [data-status="rejected"]) .icon {
+.profile .status[data-status="pending_review"],
+.profile[data-status="pending_review"] .icon {
+  color: #6c4b0b;
+  background: #f8e9b6;
+}
+
+.profile .status[data-status="rejected"],
+.profile[data-status="rejected"] .icon {
   color: #922b26;
   background: #fbe7e4;
 }

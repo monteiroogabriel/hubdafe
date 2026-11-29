@@ -1,21 +1,82 @@
-import { ProfileDialog } from "@/components/profile-dialog";
 import { requireProvider } from "@/lib/security/auth";
 import { ProfileEditor } from "@/components/profile-editor";
-import { withdrawProfile } from "@/features/providers/actions";
-import { statusNames } from "@/types/domain";
+import { ProfileEntry } from "@/components/profile-entry";
+import type { ProfileInput } from "@/lib/validation/schemas";
 import { beginRevision } from "./novo/actions";
-export default async function EditProfile({searchParams}:{searchParams:Promise<{editar?:string}>}){
- const params=await searchParams;
- const {client,user}=await requireProvider();const {data:profile}=await client.from('provider_profiles').select('id,status').eq('owner_user_id',user.id).maybeSingle();
- const {data:open}=profile?await client.from('provider_revisions').select('id').eq('provider_id',profile.id).in('state',['draft','pending_review']).maybeSingle():{data:null};
- if(!open)return <><h1>Meu perfil e serviços</h1>{profile&&<p className="badge">{statusNames[profile.status]}</p>}<p>{profile?.status==='approved'?'Seu perfil foi aprovado. Você pode editar seus dados e enviar uma nova versão para revisão.':profile?.status==='rejected'?'Seu perfil precisa de ajustes. Edite os dados e envie novamente para revisão.':'Preencha seus dados para apresentar seus serviços.'}</p><form action={beginRevision}><button className="primary">{profile?'Editar perfil':'Criar meu perfil'}</button></form></>;
- const id=open.id;
- const {data:r,error:readError}=await client.from('provider_revisions').select('*,service_revisions(*,service_photos(*)),provider_service_areas(*),provider_documents(*)').eq('id',id).single();if(readError)throw new Error('PROFILE_UNAVAILABLE');
- if(r.state!=='draft')return <><h1>Seu perfil está em revisão</h1><p className="badge">{statusNames[r.state]}</p><p>Seu perfil foi enviado e está pendente de revisão pela administração. Você pode editar e reenviar; ao editar, a revisão atual volta para rascunho.</p><form action={withdrawProfile}><input type="hidden" name="revision" value={r.id}/><button className="primary">Editar perfil</button></form></>;
- const [{data:cats},{data:assets}]=await Promise.all([client.from('categories').select('id,name,is_active').order('sort_order'),client.from('file_assets').select('id,public_key,kind,original_name').eq('provider_id',r.provider_id).eq('state','ready')]);
- const initial={provider_type:r.provider_type,display_name:r.display_name,professional_name:r.professional_name,business_name:r.business_name,short_description:r.short_description,full_description:r.full_description,public_email:r.public_email,public_phone:r.public_phone,public_whatsapp:r.public_whatsapp,website_url:r.website_url,instagram_username:r.instagram_username||'',country:r.country,region:r.region,city:r.city,
- service_areas:r.provider_service_areas.map((a:{city:string;region:string;country:string})=>({city:a.city,region:a.region,country:a.country})),
- services:r.service_revisions.sort((a:{sort_order:number},b:{sort_order:number})=>a.sort_order-b.sort_order).map((s:{service_id:string;title:string;description:string;category_id:string;is_active:boolean;service_photos:{asset_id:string;alt_text:string;sort_order:number}[]})=>({service_id:s.service_id,title:s.title,description:s.description,category_id:s.category_id,is_active:s.is_active,photos:s.service_photos.sort((a,b)=>a.sort_order-b.sort_order).map(p=>({asset_id:p.asset_id,alt_text:p.alt_text}))})),
- documents:r.provider_documents.map((d:{asset_id:string;kind:'avatar'|'logo'|'presentation'})=>({asset_id:d.asset_id,kind:d.kind}))};
- return <><h1>Meu perfil e serviços</h1><ProfileDialog autoOpen={params.editar==='1'}><ProfileEditor key={`${id}:${r.version}`} id={id} version={r.version} initial={initial} categories={cats||[]} assets={assets||[]}/></ProfileDialog></>;
+
+type Service = {
+  service_id: string;
+  title: string;
+  description: string;
+  category_id: string;
+  is_active: boolean;
+  sort_order: number;
+  service_photos: { asset_id: string; alt_text: string; sort_order: number }[];
+};
+
+export default async function EditProfile({ searchParams }: { searchParams: Promise<{ editar?: string }> }) {
+  const params = await searchParams;
+  const { client, user } = await requireProvider();
+  const { data: profile, error: profileError } = await client.from("provider_profiles")
+    .select("id,status,published_revision_id").eq("owner_user_id", user.id).maybeSingle();
+  if (profileError) throw new Error("PROFILE_UNAVAILABLE");
+
+  const revisions = () => client.from("provider_revisions")
+    .select("*,service_revisions(*,service_photos(*)),provider_service_areas(*),provider_documents(*)")
+    .eq("provider_id", profile!.id);
+  let revision = null;
+  if (profile) {
+    const open = await revisions().in("state", ["draft", "pending_review"]).maybeSingle();
+    const result = open.data || open.error
+      ? open
+      : await revisions().order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
+    if (result.error) throw new Error("PROFILE_UNAVAILABLE");
+    revision = result.data;
+  }
+
+  if (!profile || !revision) return <>
+    <h1>Meu perfil e serviços</h1>
+    <ProfileEntry>
+      <form action={beginRevision}><button className="primary">Criar meu perfil</button></form>
+    </ProfileEntry>
+  </>;
+
+  const [{ data: categories }, { data: assets }] = await Promise.all([
+    client.from("categories").select("id,name,is_active").order("sort_order"),
+    client.from("file_assets").select("id,public_key").eq("provider_id", profile.id).eq("kind", "image").eq("state", "ready"),
+  ]);
+
+  const initial: ProfileInput = {
+    provider_type: revision.provider_type,
+    display_name: revision.display_name,
+    professional_name: revision.professional_name,
+    business_name: revision.business_name,
+    short_description: revision.short_description,
+    full_description: revision.full_description,
+    public_email: revision.public_email,
+    public_phone: revision.public_phone,
+    public_whatsapp: revision.public_whatsapp,
+    website_url: revision.website_url,
+    instagram_username: revision.instagram_username || "",
+    country: revision.country,
+    region: revision.region,
+    city: revision.city,
+    service_areas: (revision.provider_service_areas as ProfileInput["service_areas"])
+      .map(({ city, region, country }) => ({ city, region, country })),
+    services: (revision.service_revisions as Service[]).toSorted((a, b) => a.sort_order - b.sort_order)
+      .map(({ service_id, title, description, category_id, is_active, service_photos }) => ({
+        service_id, title, description, category_id, is_active,
+        photos: service_photos.toSorted((a, b) => a.sort_order - b.sort_order)
+          .map(({ asset_id, alt_text }) => ({ asset_id, alt_text })),
+      })),
+    documents: (revision.provider_documents as ProfileInput["documents"]).map(({ asset_id, kind }) => ({ asset_id, kind })),
+  };
+  return <>
+    <h1>Meu perfil e serviços</h1>
+    <ProfileEditor key={profile.id} id={revision.id} version={revision.version} initial={initial}
+      categories={categories ?? []} assets={assets ?? []} published={Boolean(profile.published_revision_id)}
+      approved={profile.status === "approved"}
+      underReview={revision.state === "pending_review"} allowDraft={!profile.published_revision_id && revision.state === "draft"}
+      autoOpen={params.editar === "1"} />
+  </>;
 }

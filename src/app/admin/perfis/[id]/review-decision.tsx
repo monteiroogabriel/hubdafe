@@ -17,16 +17,15 @@ export function ReviewDecision({ revision }: { revision: string }) {
       <h2>Decisão sobre esta revisão</h2>
       <form action={submit}>
         <input type="hidden" name="revision" value={revision} />
-        <label className="field">Mensagem para o prestador (obrigatória)
-          <textarea name="message" required minLength={5} maxLength={1000}
+        <div className="field">
+          <label htmlFor="review-message">Mensagem para o prestador</label>
+          <span id="review-message-hint" className={styles.fieldHint}>Obrigatória ao rejeitar</span>
+          <textarea id="review-message" name="message" maxLength={1000}
             value={message} onChange={event => setMessage(event.target.value)}
-            onInvalid={event => event.currentTarget.setCustomValidity(
-              event.currentTarget.value.trim().length < 5 ? "Escreva uma mensagem com pelo menos 5 caracteres." : "",
-            )}
-            onInput={event => event.currentTarget.setCustomValidity("")}
-            aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? "review-message-error" : undefined} />
+            aria-invalid={Boolean(errors.message)}
+            aria-describedby={errors.message ? "review-message-hint review-message-error" : "review-message-hint"} />
           {errors.message && <span id="review-message-error" className="field-error" role="alert">{errors.message}</span>}
-        </label>
+        </div>
         <label className="field">Nota interna (opcional)
           <textarea name="note" maxLength={2000} value={note} onChange={event => setNote(event.target.value)} />
         </label>

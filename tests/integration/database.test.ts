@@ -139,3 +139,74 @@ describe("Administrator profile deletion", () => {
     await expect(rpc("admin_delete_provider_profile", [result.rows[0].id])).rejects.toThrow("SELF_MODERATION");
   });
 });
+
+describe("Saving and submitting a provider revision together", () => {
+  it("keeps the original submission pending if saving fails and rejects stale or unauthorized edits", async () => {
+    await identity(b);
+    const revisionId = await rpc<string>("start_draft");
+    const original = input(category);
+    await rpc("save_and_submit_revision", [revisionId, 1, original, true]);
+
+    const readRevision = async () => (await db.query<{ state: string; version: number; display_name: string }>(
+      "select state, version, display_name from public.provider_revisions where id=$1", [revisionId],
+    )).rows[0];
+    const pending = await readRevision();
+    expect(pending).toMatchObject({ state: "pending_review", display_name: original.display_name });
+
+    const changed = { ...original, display_name: "Nome alterado" };
+    await expect(rpc("save_and_submit_revision", [revisionId, pending.version, changed, false]))
+      .rejects.toThrow("INCOMPLETE_PROFILE");
+    expect(await readRevision()).toEqual(pending);
+    await expect(rpc("save_and_submit_revision", [revisionId, pending.version - 1, changed, true]))
+      .rejects.toThrow("STALE_REVISION");
+
+    await identity(admin);
+    await expect(rpc("save_and_submit_revision", [revisionId, pending.version, changed, true])).rejects.toThrow("FORBIDDEN");
+    await identity(b);
+    await rpc("save_and_submit_revision", [revisionId, pending.version, changed, true]);
+    expect(await readRevision()).toMatchObject({ state: "pending_review", display_name: changed.display_name });
+  });
+});
+
+describe("Editing a published profile without leaving a draft", () => {
+  it("keeps initial drafts optional and creates a new pending version only when submission succeeds", async () => {
+    await identity(admin);
+    const original = input(category);
+    const revisionId = await rpc<string>("start_draft");
+    const draftVersion = await rpc<number>("save_initial_profile_draft", [
+      revisionId, 1, { ...original, display_name: "", short_description: "", services: [] },
+    ]);
+    expect(draftVersion).toBe(2);
+    await rpc("save_and_submit_revision", [revisionId, draftVersion, original, true]);
+
+    const { rows: [provider] } = await db.query<{ id: string; slug: string }>(
+      "select id, slug from public.provider_profiles where owner_user_id=$1", [admin],
+    );
+    await db.exec("reset role");
+    await db.query("insert into public.user_roles(user_id,role) values ($1,'administrator')", [b]);
+    await identity(b);
+    await rpc("decide_revision", [revisionId, true, true, "", ""]);
+    await identity(admin);
+
+    const getRevisions = async () => (await db.query<{ id: string; state: string; version: number; display_name: string }>(
+      "select id,state,version,display_name from public.provider_revisions where provider_id=$1 order by created_at", [provider.id],
+    )).rows;
+    const [published] = await getRevisions();
+    const changed = { ...original, display_name: "Alteração do perfil publicado" };
+
+    await expect(rpc("save_initial_profile_draft", [published.id, published.version, changed])).rejects.toThrow("FORBIDDEN");
+    await expect(rpc("save_and_submit_revision", [published.id, published.version, changed, false]))
+      .rejects.toThrow("INCOMPLETE_PROFILE");
+    expect(await getRevisions()).toEqual([published]);
+
+    await rpc("save_and_submit_revision", [published.id, published.version, changed, true]);
+    const all = await getRevisions();
+    expect(all).toHaveLength(2);
+    expect(all).toContainEqual(published);
+    expect(all).toContainEqual(expect.objectContaining({ state: "pending_review", display_name: changed.display_name }));
+    await expect(rpc("save_and_submit_revision", [published.id, published.version, changed, true]))
+      .rejects.toThrow("STALE_REVISION");
+    await identity(null, "anon");
+    expect((await rpc<{ display_name: string }>("get_public_profile", [provider.slug])).display_name).toBe(original.display_name);
+  });
+});

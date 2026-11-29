@@ -1,0 +1,19 @@
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.status {
+  font-weight: 700;
+}
+
+.status[data-status="pending_review"] {
+  color: #6c4b0b;
+  background: #f8e9b6;
+}
+
+.status[data-status="approved"] {
+  color: #255a38;
+  background: #e4f3e7;
+}

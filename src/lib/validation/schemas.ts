@@ -19,4 +19,8 @@ export const profileSchema = z.object({
   })).max(20),
   documents: z.array(z.object({ asset_id: z.uuid(), kind: z.enum(["avatar", "logo", "presentation"]) })).max(3),
 });
+export const profileDraftSchema = profileSchema.extend({
+  display_name: z.string().trim().max(100),
+  short_description: z.string().trim().max(240),
+});
 export type ProfileInput = z.input<typeof profileSchema>;

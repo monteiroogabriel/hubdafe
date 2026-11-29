@@ -19,14 +19,16 @@
   white-space: pre-line;
 }
 
-.documentImage {
-  object-fit: cover;
-}
-
 .decisionButtons {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+.fieldHint {
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 400;
 }
 
 .decisionButtons button {
@@ -38,6 +40,149 @@
 
 @media (max-width: 460px) {
   .decisionButtons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fields {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.field {
+  min-width: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.field:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.field dt,
+.comparisonGrid dt {
+  margin-bottom: 2px;
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.field dd,
+.comparisonGrid dd {
+  margin: 0;
+}
+
+.emptyValue {
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.review .serviceData {
+  padding-block: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.review .serviceData:last-child {
+  padding-bottom: 0;
+}
+
+.serviceData h3,
+.changeGroup h3 {
+  margin-bottom: 10px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.attachments figure {
+  width: min(100%, 160px);
+  margin: 0;
+}
+
+.attachments img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.attachments figcaption {
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.fileLink {
+  text-decoration: underline;
+}
+
+.review .comparison {
+  border-inline-start: 4px solid #b4863b;
+}
+
+.changeGroup + .changeGroup {
+  margin-top: 20px;
+}
+
+.change + .change {
+  margin-top: 12px;
+}
+
+.change h4 {
+  margin: 0 0 5px;
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.comparisonGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.before,
+.after {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--frame);
+}
+
+.after {
+  border-color: #bed4c5;
+  background: #edf6ef;
+}
+
+.after dt {
+  color: #255a38;
+}
+
+.allFields {
+  margin-bottom: 18px;
+}
+
+.allFields summary {
+  margin-bottom: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .comparisonGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

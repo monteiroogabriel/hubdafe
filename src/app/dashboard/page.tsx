@@ -23,6 +23,13 @@ export default async function Dashboard() {
     .limit(1)
     .maybeSingle() : { data: null };
 
+  const published = Boolean(profile?.published_revision_id);
+  const revisionLabel = published && revision?.state === "pending_review"
+    ? "Alterações em revisão"
+    : published && revision?.state === "rejected"
+      ? "Alterações precisam de ajustes"
+      : !published && revision ? statusNames[revision.state] : null;
+
   return (
     <>
       <div className="workspace-heading">
@@ -37,8 +44,9 @@ export default async function Dashboard() {
           </div>
           <h2>Meu perfil e serviços</h2>
           <p>{profile ? "Atualize suas informações e gerencie os serviços que você oferece." : "Você ainda não tem um perfil de prestador. Quando quiser oferecer serviços, crie seu perfil e envie para avaliação da liderança."}</p>
-          {revision && <p className={styles.revision}>
-            Última versão: <span className={`badge ${styles.status}`} data-status={revision.state}>{statusNames[revision.state]}</span>
+          {revision && revisionLabel && <p className={styles.revision}>
+            {!published && "Última versão: "}
+            <span className={`badge ${styles.status}`} data-status={revision.state}>{revisionLabel}</span>
           </p>}
           {revision?.provider_message && <p className="notice">{revision.provider_message}</p>}
           <Link className="button" href="/dashboard/perfil">

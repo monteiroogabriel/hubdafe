@@ -15,11 +15,16 @@ export async function decision(_previous: ReviewDecisionErrors, form: FormData):
     return { form: "Selecione se deseja aprovar ou rejeitar a revisão." };
   }
 
-  const message = z.string().trim().min(5).max(1000).safeParse(form.get("message"));
+  const message = z.string().trim().min(choice === "reject" ? 5 : 0).max(1000)
+    .safeParse(form.get("message") ?? "");
   const note = z.string().trim().max(2000).safeParse(form.get("note"));
   const membership = form.get("membership") === "on";
   const errors: ReviewDecisionErrors = {};
-  if (!message.success) errors.message = "Escreva uma mensagem de 5 a 1.000 caracteres para o prestador.";
+  if (!message.success) {
+    errors.message = choice === "reject"
+      ? "Para rejeitar, escreva uma mensagem de 5 a 1.000 caracteres para o prestador."
+      : "A mensagem deve ter até 1.000 caracteres.";
+  }
   if (!membership) errors.membership = "Confirme que você revisou o perfil.";
   if (!note.success) errors.form = "A nota interna deve ter até 2.000 caracteres.";
   if (!message.success || !note.success || !membership) return errors;

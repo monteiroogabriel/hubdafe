@@ -3,8 +3,9 @@
 import { useEffect, useId, useState } from "react";
 import { brazilStates, normalizeState } from "@/lib/location/brazil";
 
-export function ServiceLocation({ region, cities: selectedCities, onChange, onPendingChange, errors = {} }: {
+export function ServiceLocation({ region, cities: selectedCities, onChange, onPendingChange, errors = {}, online = false }: {
   errors?: Record<string,string>;
+  online?: boolean;
   region: string;
   cities: string[];
   onChange: (region: string, cities: string[]) => void;
@@ -54,7 +55,7 @@ export function ServiceLocation({ region, cities: selectedCities, onChange, onPe
   }, [state, key]);
 
   return <div className="form-grid">
-    <label className="field">Estado<select name="region" aria-invalid={!!errors.region} aria-describedby={errors.region?"error-region":undefined} required value={state} onChange={event => { onChange(event.target.value, []); setDraft(""); onPendingChange(false); setAdding(true); setMessage(""); }}>
+    <label className="field">Estado<select name="region" aria-invalid={!!errors.region} aria-describedby={errors.region?"error-region":undefined} required={!online} value={state} onChange={event => { onChange(event.target.value, []); setDraft(""); onPendingChange(false); setAdding(true); setMessage(""); }}>
       <option value="">Selecione seu estado</option>
       {brazilStates.map(([code, name]) => <option key={code} value={code}>{name} ({code})</option>)}
     </select>{errors.region&&<span className="field-error" id="error-region" role="alert">{errors.region}</span>}</label>
@@ -79,7 +80,7 @@ export function ServiceLocation({ region, cities: selectedCities, onChange, onPe
       </ul>}
       {showCityInput ? <>
         <label className="field sr-only" htmlFor={`${id}-city`}>Nome da cidade</label>
-        <input id={`${id}-city`} name="city" required={selectedCities.length===0} value={draft}
+        <input id={`${id}-city`} name="city" required={!online && selectedCities.length===0} value={draft}
           list={id} maxLength={100} autoComplete="address-level2" aria-invalid={!!cityError}
           aria-describedby={cityError ? `${id}-city-error` : undefined}
           placeholder={status === "loading" ? "Carregando sugestões…" : "Digite uma cidade, por exemplo Campinas"}

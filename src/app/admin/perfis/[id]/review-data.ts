@@ -31,6 +31,7 @@ export type ReviewRevision = ReviewArea & {
   public_whatsapp: string;
   website_url: string;
   instagram_username: string;
+  serves_online?: boolean;
   provider_documents: ReviewDocument[];
   provider_service_areas: ReviewArea[];
   service_revisions: ReviewService[];
@@ -92,6 +93,7 @@ export function profileReviewGroups(revision: ReviewRevision): ReviewGroup[] {
       { label: "Instagram", value: revision.instagram_username ? `@${revision.instagram_username}` : "" },
     ] },
     { id: "location", title: "Área de atendimento", fields: [
+      { label: "Atendimento online", value: revision.serves_online ? "Sim" : "Não" },
       { label: "Cidade principal", value: revision.city },
       { label: "Estado", value: revision.region },
       { label: "País", value: countryName(revision.country) },

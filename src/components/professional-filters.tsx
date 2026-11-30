@@ -33,15 +33,16 @@ export function ProfessionalFilters({ initial, categories, profiles, fromHighlig
   const results = useMemo(() => {
     const words = query.split(/\s+/).filter(Boolean);
     return index.filter(({ profile, terms, cities }) =>
-      (!category || profile.category_slugs.includes(category))
+      (!filters.online || profile.serves_online)
+      && (!category || profile.category_slugs.includes(category))
       && (!city || cities.some(name => name.includes(city)))
       && words.every(word => terms.some(term => term.includes(word))),
     );
-  }, [category, city, index, query]);
+  }, [category, city, index, query, filters.online]);
   const totalPages = Math.max(1, Math.ceil(results.length / pageSize));
   const currentPage = Math.min(filters.page, totalPages);
   const start = (currentPage - 1) * pageSize;
-  const hasFilters = Boolean(filters.query.trim() || filters.category || filters.city.trim());
+  const hasFilters = Boolean(filters.query.trim() || filters.category || filters.city.trim() || filters.online);
 
   useEffect(() => {
     function restore() {
@@ -97,6 +98,13 @@ export function ProfessionalFilters({ initial, categories, profiles, fromHighlig
           <input name="cidade" value={filters.city} maxLength={100} type="search" placeholder="Em qualquer cidade"
             onChange={event => update({ ...filters, city: event.target.value, page: 1 })} />
         </label>
+        <div className="online-service-field" style={{ margin: 0, padding: 0, border: 0 }}>
+          <span id="filter-online-label">Atendimento online</span>
+          <button type="button" role="switch" className="service-switch" aria-checked={!!filters.online}
+            aria-labelledby="filter-online-label" onClick={() => update({ ...filters, online: !filters.online, page: 1 })}>
+            <span aria-hidden="true" />
+          </button>
+        </div>
       </form>
 
       <div id="directory-results">

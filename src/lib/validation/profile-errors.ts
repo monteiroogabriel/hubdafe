@@ -72,8 +72,8 @@ export function profileFieldErrors(issues: z.core.$ZodIssue[], input?: Partial<P
 
 export function profileSubmissionErrors(data: ProfileInput, consent: boolean): Record<string, string> {
   const errors: Record<string, string> = {};
-  if (!data.region.trim()) errors.region = "Selecione o estado onde você atende.";
-  if (!data.city.trim() && !data.service_areas.some(area => area.city.trim())) {
+  if (!data.serves_online && !data.region.trim()) errors.region = "Selecione o estado onde você atende.";
+  if (!data.serves_online && !data.city.trim() && !data.service_areas.some(area => area.city.trim())) {
     errors.city = "Adicione pelo menos uma cidade onde você atende.";
   }
   if (!data.public_phone.trim() && !data.public_email.trim()) {

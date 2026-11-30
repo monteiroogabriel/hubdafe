@@ -58,6 +58,7 @@ export default async function EditProfile({ searchParams }: { searchParams: Prom
     public_whatsapp: revision.public_whatsapp,
     website_url: revision.website_url,
     instagram_username: revision.instagram_username || "",
+    serves_online: revision.serves_online ?? false,
     country: revision.country,
     region: revision.region,
     city: revision.city,

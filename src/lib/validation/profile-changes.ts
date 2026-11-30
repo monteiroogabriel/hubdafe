@@ -30,6 +30,8 @@ export function changedProfileFields(before: ProfileInput, after: ProfileInput):
   const changes: string[] = (Object.keys(textFields) as (keyof typeof textFields)[])
     .filter(field => before[field] !== after[field]).map(field => textFields[field]);
 
+  if (Boolean(before.serves_online) !== Boolean(after.serves_online)) changes.push("Atendimento online");
+
   const cities = (profile: ProfileInput) => [profile.city, ...profile.service_areas.map(area => area.city)];
   if (JSON.stringify(cities(before)) !== JSON.stringify(cities(after))) changes.push("Cidades atendidas");
   for (const [kind, label] of [["avatar", "Foto de perfil"], ["logo", "Logo da empresa"]] as const) {

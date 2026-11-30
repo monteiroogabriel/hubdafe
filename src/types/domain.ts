@@ -3,13 +3,13 @@ export type PublicProfile = {
  slug: string; display_name: string; provider_type: "individual" | "business";
  professional_name: string; business_name: string; short_description: string; full_description: string;
  public_email: string; public_phone: string; public_whatsapp: string; website_url: string; instagram_username?: string;
- city: string; region: string; country: string; approved_at: string;
+ serves_online?: boolean; city: string; region: string; country: string; approved_at: string;
  service_areas: { city: string; region: string; country: string }[];
  documents: { kind: string; key: string }[];
  services: { key: string; title: string; description: string; category: string; category_slug: string; photos: { key: string; alt: string }[] }[];
 };
 export type DirectoryProfile = Pick<PublicProfile,
-  "slug" | "display_name" | "professional_name" | "business_name" | "short_description" | "city" | "region"
+  "slug" | "display_name" | "professional_name" | "business_name" | "short_description" | "city" | "region" | "serves_online"
 > & {
   cities: string[];
   image_key: string | null;

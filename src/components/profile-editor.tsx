@@ -31,7 +31,7 @@ function editableProfile(initial: ProfileInput): ProfileInput {
   const cities = [...new Set([initial.city, ...initial.service_areas.map(area => area.city)]
     .map(city => city.trim()).filter(Boolean))];
   return {
-    ...initial, documents: initial.documents.filter(doc => doc.kind !== "presentation"),
+    ...initial, serves_online: initial.serves_online ?? false, documents: initial.documents.filter(doc => doc.kind !== "presentation"),
     country: "BR", region, city: cities[0] || "",
     service_areas: cities.slice(1).map(city => ({ city, region, country: "BR" })),
     instagram_username: initial.instagram_username || "",
@@ -325,7 +325,20 @@ export function ProfileEditor({ id, version, initial, categories, assets, underR
            </section>
            <section>
              <h2>Onde você atende</h2>
-             <ServiceLocation key={locationKey} region={data.region} cities={[data.city, ...data.service_areas.map(area => area.city)].filter(Boolean)}
+             <div className="online-service-field">
+               <div>
+                 <span id="online-service-label">Atendimento online</span>
+                 <p id="online-service-help" className="fine">Ative se você também oferece serviços pela internet.</p>
+               </div>
+               <button type="button" role="switch" className="service-switch"
+                 aria-checked={!!data.serves_online} aria-labelledby="online-service-label"
+                 aria-describedby={fieldErrors.serves_online ? "error-serves_online" : "online-service-help"}
+                 onClick={() => set("serves_online", !data.serves_online)}>
+                 <span aria-hidden="true" />
+               </button>
+             </div>
+             {error("serves_online")}
+             <ServiceLocation key={locationKey} online={!!data.serves_online} region={data.region} cities={[data.city, ...data.service_areas.map(area => area.city)].filter(Boolean)}
                onChange={(region, cities) => {
                  clearServerErrors("region", "city");
                  setData(current => ({

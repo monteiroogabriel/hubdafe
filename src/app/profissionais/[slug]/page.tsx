@@ -45,7 +45,8 @@ export default async function Profile({ params }: Props) {
           <p className="badge">Vínculo com o HUB da Fé validado</p>
           <h1>{profile.display_name}</h1>
           <p>{profile.short_description}</p>
-          <p>Cidades atendidas: {cities.join(", ")}{profile.region ? ` · ${profile.region}` : ""}</p>
+          {profile.serves_online && <p className="pill">Atendimento online</p>}
+          {cities.length > 0 && <p>Cidades atendidas: {cities.join(", ")}{profile.region ? ` · ${profile.region}` : ""}</p>}
           <p className={styles.serviceDescription}>{profile.full_description}</p>
         </div>
         <aside className="card">

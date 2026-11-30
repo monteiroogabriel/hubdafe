@@ -65,4 +65,7 @@ it("keeps initial drafts optional while pointing out what is required to submit"
     consent: expect.any(String),
   });
   expect(profileSubmissionErrors(profile, true)).toEqual({});
+  expect(profileSubmissionErrors({ ...profile, serves_online: true, city: "", region: "" }, true)).toEqual({});
+  expect(profileSubmissionErrors({ ...profile, serves_online: false, city: "", region: "" }, true))
+    .toEqual({ city: expect.any(String), region: expect.any(String) });
 });

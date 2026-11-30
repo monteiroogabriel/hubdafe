@@ -212,3 +212,35 @@ describe("Editing a published profile without leaving a draft", () => {
     expect((await rpc<{ display_name: string }>("get_public_profile", [provider.slug])).display_name).toBe(original.display_name);
   });
 });
+
+describe("Online provider service", () => {
+ it("keeps online changes private until approval and copies them into new revisions", async () => {
+  await db.exec("reset role");
+  const owner = "30000000-0000-4000-8000-000000000099";
+  await db.query("insert into auth.users(id,email,email_confirmed_at) values ($1,'online@example.test',now())", [owner]);
+  await identity(owner);
+  const draft = await rpc<string>("start_draft");
+  const profile = (await db.query<{slug:string}>("select slug from public.provider_profiles where owner_user_id=$1", [owner])).rows[0];
+  const online = {...input(category), city:"", region:"", serves_online:true};
+  await rpc("save_and_submit_revision", [draft,1,online,true]);
+  await identity(null,"anon");
+  expect(await rpc("get_public_profile",[profile.slug])).toBeNull();
+  await identity(admin);
+  await rpc("decide_revision",[draft,true,true,"",""]);
+  await identity(null,"anon");
+  expect((await rpc<{serves_online:boolean}>("get_public_profile",[profile.slug])).serves_online).toBe(true);
+  expect((await rpc<{slug:string;serves_online:boolean}[]>("public_directory_index"))
+    .find(item=>item.slug===profile.slug)?.serves_online).toBe(true);
+  await identity(owner);
+  const next = await rpc<string>("start_draft");
+  const saved = (await db.query<{serves_online:boolean}>("select serves_online from public.provider_revisions where id=$1",[next])).rows[0];
+  expect(saved.serves_online).toBe(true);
+  await rpc("save_and_submit_revision",[next,1,{...input(category),serves_online:false},true]);
+  await identity(null,"anon");
+  expect((await rpc<{serves_online:boolean}>("get_public_profile",[profile.slug])).serves_online).toBe(true);
+  await identity(admin);
+  await rpc("decide_revision",[next,true,true,"",""]);
+  await identity(null,"anon");
+  expect((await rpc<{serves_online:boolean}>("get_public_profile",[profile.slug])).serves_online).toBe(false);
+ });
+});

@@ -25,6 +25,7 @@ export const profileSchema = z.object({
   public_email: email, public_phone: phone, public_whatsapp: phone, website_url: website,
   instagram_username: z.string().trim().transform(v => v.replace(/^@/, "")).pipe(z.string().regex(/^$|^[A-Za-z0-9._]{1,30}$/, "Informe apenas o usuário do Instagram, sem link.")).default(""),
   country: z.string().regex(/^[A-Z]{2}$/), region: z.string().max(100), city: z.string().max(100),
+  serves_online: z.boolean().default(false),
   service_areas: z.array(z.object({ country: z.string().regex(/^[A-Z]{2}$/), region: z.string().max(100), city: z.string().min(1).max(100) })).max(30),
   services: z.array(z.object({
     service_id: z.uuid().optional(), title: z.string().trim().min(2).max(120), description: z.string().trim().min(10).max(5000),

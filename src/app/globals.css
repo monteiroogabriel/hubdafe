@@ -218,3 +218,12 @@ body:has(dialog[open]) { overflow:hidden; }
   .home-service-card, .home-service-photo img, .home-service-arrow, .home-carousel-controls button { transition: none; }
   .home-service-card:hover .home-service-photo img { transform: none; }
 }
+
+.online-service-field{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.online-service-field span{font-weight:600}
+.online-service-field p{margin:4px 0 0}
+.service-switch{width:52px;height:32px;min-height:32px;flex:none;padding:3px;border:1px solid #92a5a1;border-radius:999px;background:#dbe3df;display:flex;align-items:center}
+.service-switch>span{width:24px;height:24px;border-radius:50%;background:white;box-shadow:0 1px 3px #122f3633;transition:transform .15s}
+.service-switch[aria-checked=true]{background:var(--navy);border-color:var(--navy)}
+.service-switch[aria-checked=true]>span{transform:translateX(18px)}
+@media(prefers-reduced-motion:reduce){.service-switch>span{transition:none}}

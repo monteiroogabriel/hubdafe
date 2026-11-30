@@ -49,7 +49,8 @@
 .home-search-field svg { flex: none; color: var(--muted); }
 .home-search-field input { border: 0; font-size: 1rem; padding: 9px 6px; }
 .home-community { display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-.home-community-mark { flex: none; line-height: 0; }
+.home-community-mark { display: flex; align-items: center; gap: 12px; flex: none; line-height: 1; color: var(--ink); font-size: clamp(1.15rem, 4vw, 1.6rem); font-weight: 800; letter-spacing: -.05em; }
+.home-community-mark em { font-family: Georgia, serif; font-weight: 400; }
 .home-community-mark .brand-mark { max-width: 48px; max-height: 48px; }
 .home-community h2 { margin-bottom: 6px; font-size: 1.15rem; font-weight: 700; }
 .home-community p { display: flex; align-items: start; gap: 6px; margin: 0; font-size: .86rem; line-height: 1.45; }

@@ -3,6 +3,10 @@
 import { useEffect, useId, useState } from "react";
 import { brazilStates, normalizeState } from "@/lib/location/brazil";
 
+function citySearchKey(value: string) {
+  return value.trim().normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR");
+}
+
 export function ServiceLocation({ region, cities: selectedCities, onChange, onPendingChange, errors = {}, online = false }: {
   errors?: Record<string,string>;
   online?: boolean;
@@ -24,15 +28,23 @@ export function ServiceLocation({ region, cities: selectedCities, onChange, onPe
   const status = result.key === key ? result.status : "loading";
   const showCityInput = adding || selectedCities.length === 0;
   const cityError = message || errors.city;
+  const query = citySearchKey(draft);
+  const suggestions = showCityInput && query.length >= 2
+    ? cities.filter(name => {
+      const match = citySearchKey(name);
+      return match !== query && match.startsWith(query) && !selectedCities.includes(name);
+    }).slice(0, 6)
+    : [];
 
-  function addCity() {
-    const city = draft.trim().replace(/\s+/g, " ");
+  function addCity(value = draft) {
+    const city = value.trim().replace(/\s+/g, " ");
+    const officialName = cities.find(name => citySearchKey(name) === citySearchKey(city)) ?? city;
     if (!city) { setMessage("Digite o nome de uma cidade."); return; }
-    if (selectedCities.some(item => item.toLocaleLowerCase("pt-BR") === city.toLocaleLowerCase("pt-BR"))) {
+    if (selectedCities.some(item => citySearchKey(item) === citySearchKey(city))) {
       setMessage("Essa cidade já foi adicionada."); return;
     }
     if (selectedCities.length >= 30) { setMessage("Você pode adicionar até 30 cidades."); return; }
-    onChange(state, [...selectedCities, city]);
+    onChange(state, [...selectedCities, officialName]);
     setDraft("");
     onPendingChange(false);
     setMessage("");
@@ -42,6 +54,7 @@ export function ServiceLocation({ region, cities: selectedCities, onChange, onPe
   useEffect(() => {
     if (!state) return;
     const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
     let active = true;
     fetch(`/api/localidades?estado=${state}`, { signal: controller.signal })
       .then(async response => {
@@ -50,8 +63,9 @@ export function ServiceLocation({ region, cities: selectedCities, onChange, onPe
         if (!Array.isArray(data) || !data.length || !data.every(item => typeof item?.nome === "string")) throw new Error("INVALID_CITIES");
         if (active) { setResult({ key, cities: data.map(item => item.nome), status: "ready" }); }
       })
-      .catch(() => { if (active) setResult({ key, cities: [], status: "error" }); });
-    return () => { active = false; controller.abort(); };
+      .catch(() => { if (active) setResult({ key, cities: [], status: "error" }); })
+      .finally(() => window.clearTimeout(timeout));
+    return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
   }, [state, key]);
 
   return <div className="form-grid">
@@ -81,14 +95,22 @@ export function ServiceLocation({ region, cities: selectedCities, onChange, onPe
       {showCityInput ? <>
         <label className="field sr-only" htmlFor={`${id}-city`}>Nome da cidade</label>
         <input id={`${id}-city`} name="city" required={!online && selectedCities.length===0} value={draft}
-          list={id} maxLength={100} autoComplete="address-level2" aria-invalid={!!cityError}
+          maxLength={100} autoComplete="off" aria-invalid={!!cityError}
           aria-describedby={cityError ? `${id}-city-error` : undefined}
-          placeholder={status === "loading" ? "Carregando sugestões…" : "Digite uma cidade, por exemplo Campinas"}
+          placeholder="Digite uma cidade, por exemplo Campinas"
           onChange={event=>{setDraft(event.target.value);onPendingChange(Boolean(event.target.value.trim()));setMessage("");}}
-          onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();addCity();}}}/>
+          onKeyDown={event => {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            addCity();
+          }} />
         {cityError && <span className="field-error" id={`${id}-city-error`} role="alert">{cityError}</span>}
-        <datalist id={id}>{cities.map(name => <option value={name} key={name} />)}</datalist>
-        <div className="actions" style={{marginTop:8}}><button type="button" className="button small" onClick={addCity}>Adicionar cidade</button>{selectedCities.length>0&&<button type="button" className="subtle-button" onClick={()=>{setAdding(false);setDraft("");onPendingChange(false);setMessage("");}}>Cancelar</button>}</div>
+        {suggestions.length > 0 && <div className="actions" role="group" aria-label="Sugestões de cidades" style={{ marginTop: 8 }}>
+          {suggestions.map(name => <button key={name} type="button" className="subtle-button" onClick={() => addCity(name)}>
+            {name}
+          </button>)}
+        </div>}
+        <div className="actions" style={{marginTop:8}}><button type="button" className="button small" onClick={() => addCity()}>Adicionar cidade</button>{selectedCities.length>0&&<button type="button" className="subtle-button" onClick={()=>{setAdding(false);setDraft("");onPendingChange(false);setMessage("");}}>Cancelar</button>}</div>
       </> : <>
         <button type="button" className="button secondary small" data-field-error={cityError ? "" : undefined}
           aria-describedby={cityError ? `${id}-city-error` : undefined} onClick={() => setAdding(true)}>

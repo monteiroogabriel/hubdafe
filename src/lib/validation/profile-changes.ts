@@ -5,8 +5,6 @@ const textFields = {
   display_name: "Nome exibido",
   professional_name: "Nome profissional",
   business_name: "Nome da empresa",
-  short_description: "Descrição curta",
-  full_description: "Apresentação detalhada",
   public_email: "E-mail",
   public_phone: "Número de contato",
   website_url: "Site",
@@ -30,6 +28,9 @@ export function changedProfileFields(before: ProfileInput, after: ProfileInput):
   const changes: string[] = (Object.keys(textFields) as (keyof typeof textFields)[])
     .filter(field => before[field] !== after[field]).map(field => textFields[field]);
 
+  if (before.short_description !== after.short_description || before.full_description !== after.full_description) {
+    changes.push("Descrição");
+  }
   if (Boolean(before.serves_online) !== Boolean(after.serves_online)) changes.push("Atendimento online");
 
   const cities = (profile: ProfileInput) => [profile.city, ...profile.service_areas.map(area => area.city)];

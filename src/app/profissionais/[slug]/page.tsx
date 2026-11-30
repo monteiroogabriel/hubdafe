@@ -44,10 +44,9 @@ export default async function Profile({ params }: Props) {
           {avatar && <img className="avatar" src={`/api/arquivos/${avatar.key}`} alt="" width={96} height={96} />}
           <p className="badge">Vínculo com o HUB da Fé validado</p>
           <h1>{profile.display_name}</h1>
-          <p>{profile.short_description}</p>
+          <p className={styles.serviceDescription}>{profile.full_description || profile.short_description}</p>
           {profile.serves_online && <p className="pill">Atendimento online</p>}
           {cities.length > 0 && <p>Cidades atendidas: {cities.join(", ")}{profile.region ? ` · ${profile.region}` : ""}</p>}
-          <p className={styles.serviceDescription}>{profile.full_description}</p>
         </div>
         <aside className="card">
           <h2 style={{ fontSize: "1.4rem" }}>Vamos conversar?</h2>

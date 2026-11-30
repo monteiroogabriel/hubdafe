@@ -87,13 +87,13 @@ export async function saveInitialProfileDraft(id: string, version: number, input
   if (!data.success) return { error: "Confira os campos indicados abaixo.", fieldErrors: profileFieldErrors(data.error.issues) };
   if (!z.uuid().safeParse(id).success || !Number.isSafeInteger(version)) return { error: "Perfil inválido." };
 
-  const { error } = await session.client.rpc("save_initial_profile_draft", {
+  const { data: savedVersion, error } = await session.client.rpc("save_initial_profile_draft", {
     p_revision: id, p_version: version, p_data: data.data,
   });
   if (error) return profileSaveError(error, session, id, data.data);
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/perfil");
-  return { success: true };
+  return { success: true, version: savedVersion as number };
 }
 
 export async function publication(form:FormData){const {client}=await requireProvider();const {error}=await client.rpc('set_publication',{p_active:form.get('active')==='true'});if(error)throw new Error('Não foi possível alterar a publicação.');revalidatePath('/dashboard');}

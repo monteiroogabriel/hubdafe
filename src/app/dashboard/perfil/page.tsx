@@ -74,7 +74,7 @@ export default async function EditProfile({ searchParams }: { searchParams: Prom
   };
   return <>
     <h1>Meu perfil e serviços</h1>
-    <ProfileEditor key={profile.id} id={revision.id} version={revision.version} initial={initial}
+    <ProfileEditor key={profile.id} profileId={profile.id} id={revision.id} version={revision.version} initial={initial}
       categories={categories ?? []} assets={assets ?? []} published={Boolean(profile.published_revision_id)}
       approved={profile.status === "approved"}
       underReview={revision.state === "pending_review"} allowDraft={!profile.published_revision_id && revision.state === "draft"}

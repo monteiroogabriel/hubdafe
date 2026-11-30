@@ -50,13 +50,14 @@ function editableProfile(initial: ProfileInput): ProfileInput {
     ...initial, serves_online: initial.serves_online ?? false, documents: initial.documents.filter(doc => doc.kind !== "presentation"),
     country: "BR", region, city: cities[0] || "",
     service_areas: cities.slice(1).map(city => ({ city, region, country: "BR" })),
+    full_description: initial.full_description || initial.short_description,
     instagram_username: formatInstagramHandle(initial.instagram_username || ""),
     public_phone: formatBrazilianContact(initial.public_phone || initial.public_whatsapp),
   };
 }
 
-export function ProfileEditor({ id, version, initial, categories, assets, underReview, autoOpen, published, approved, allowDraft }: {
-  id: string; version: number; initial: ProfileInput; categories: { id: string; name: string; is_active: boolean }[];
+export function ProfileEditor({ profileId, id, version, initial, categories, assets, underReview, autoOpen, published, approved, allowDraft }: {
+  profileId: string; id: string; version: number; initial: ProfileInput; categories: { id: string; name: string; is_active: boolean }[];
   assets: ProfileImageAsset[]; underReview: boolean; autoOpen: boolean; published: boolean; approved: boolean; allowDraft: boolean;
 }) {
  const [baseline, setBaseline] = useState(() => ({ id, data: editableProfile(initial), version }));
@@ -96,7 +97,9 @@ export function ProfileEditor({ id, version, initial, categories, assets, underR
  }
 
  function startEditing() {
-   const next = { id, data: editableProfile(initial), version };
+   const next = baseline.id === id && baseline.version > version
+     ? baseline
+     : { id, data: editableProfile(initial), version };
    setBaseline(next);
    setSent(false);
    setDraftSaved(false);
@@ -173,7 +176,8 @@ export function ProfileEditor({ id, version, initial, categories, assets, underR
        else setMessage(result.error ?? "Não foi possível salvar o perfil.");
        return;
      }
-     setBaseline({ id, data, version });
+     const savedVersion = "version" in result && typeof result.version === "number" ? result.version : baseline.version;
+     setBaseline({ id: baseline.id, data, version: savedVersion });
      setConsent(false);
      setDraftSaved(asDraft);
      setSent(!asDraft);
@@ -201,12 +205,14 @@ export function ProfileEditor({ id, version, initial, categories, assets, underR
 
      for (const file of selected) {
        const fallbackTypes: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
-       const type = file.type || fallbackTypes[file.name.split(".").pop()?.toLowerCase() ?? ""];
+       const type = !file.type || file.type === "application/octet-stream" || file.type === "image/jpg"
+         ? fallbackTypes[file.name.split(".").pop()?.toLowerCase() ?? ""]
+         : file.type;
        if (!imageMimeTypes.some(mime => mime === type)) throw new Error("Escolha uma imagem JPG, PNG ou WebP.");
        if (!file.size || file.size > imageMaxBytes) throw new Error("Escolha uma imagem de até 5 MB.");
        const image = file.type === type ? file : new File([file], file.name, { type });
        const reservation = await uploadRequest("/api/uploads", {
-         name: file.name.slice(0, 120), size: file.size, type,
+         profileId, name: file.name.slice(0, 120), size: file.size, type,
        }, "Não foi possível preparar o envio da imagem.");
 
        const { error: transferError } = await storage.uploadToSignedUrl(reservation.path, reservation.token, image);
@@ -285,15 +291,15 @@ export function ProfileEditor({ id, version, initial, categories, assets, underR
                  {error("business_name")}
                </label>
              </div>
-             <label className="field">Descrição curta
-               <textarea required minLength={10} maxLength={240} value={data.short_description}
-                 {...bind("short_description")} onChange={event => set("short_description", event.target.value)} />
+             <label className="field">Descrição
+               <textarea required minLength={10} maxLength={5000} value={data.full_description}
+                 {...bind("short_description")} onChange={event => {
+                   const description = event.target.value;
+                   const summary = Array.from(description.trim()).slice(0, 120).join("");
+                   clearServerErrors("short_description", "full_description");
+                   setData(current => ({ ...current, short_description: summary, full_description: description }));
+                 }} />
                {error("short_description")}
-             </label>
-             <label className="field">Apresentação detalhada
-               <textarea maxLength={5000} value={data.full_description} {...bind("full_description")}
-                 onChange={event => set("full_description", event.target.value)} />
-               {error("full_description")}
              </label>
            </section>
            <section>

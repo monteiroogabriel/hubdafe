@@ -5,6 +5,7 @@ import { sameOrigin } from "@/lib/security/http";
 import { imageMaxBytes, imageMimeTypes } from "@/lib/storage/images";
 
 const uploadInput = z.object({
+  profileId: z.uuid().optional(),
   name: z.string().min(1).max(120),
   size: z.number().int().positive().max(imageMaxBytes),
   type: z.enum([...imageMimeTypes, "application/pdf"]),
@@ -32,7 +33,16 @@ export async function POST(request: Request) {
 
   try {
     const technical = technicalClient();
-    const { name, size, type } = input.data;
+    const { profileId, name, size, type } = input.data;
+    if (profileId) {
+      const { data: ownsProfile, error: ownershipError } = await client.rpc("owns_provider", { p_id: profileId });
+      if (ownershipError) throw ownershipError;
+      if (!ownsProfile) {
+        return NextResponse.json({
+          error: "Este perfil não está disponível para a conta atual. Reabra Meu perfil e tente novamente.",
+        }, { status: 403 });
+      }
+    }
     const { data: asset, error } = await client.rpc("reserve_upload", {
       p_name: name.replace(/[^\p{L}\p{N} ._-]/gu, ""),
       p_size: size,
@@ -41,7 +51,7 @@ export async function POST(request: Request) {
 
     if (error) {
       const messages: Record<string, string> = {
-        FORBIDDEN: "Salve um rascunho do perfil antes de enviar imagens.",
+        FORBIDDEN: "Não foi possível acessar seu perfil para enviar a imagem. Reabra Meu perfil e tente novamente.",
         FILE_LIMIT: "O arquivo ultrapassa o limite de tamanho.",
         QUOTA_EXCEEDED: "Seu perfil atingiu o limite de armazenamento.",
         UPLOAD_RATE_LIMIT: "Você atingiu o limite de envios por hora. Tente mais tarde.",

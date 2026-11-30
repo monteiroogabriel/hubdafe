@@ -19,7 +19,10 @@ export default async function Home() {
             <p className="home-lead">Conheça os profissionais da comunidade, explore o que oferecem e fale diretamente com quem pode ajudar.</p>
           </div>
           <aside className="home-community" aria-label="Sobre a lista de profissionais">
-            <div className="home-community-mark"><BrandMark size={80} /><span>HUB <em>da Fé</em></span></div>
+            <div className="home-community-mark">
+              <BrandMark size={80} />
+              <span className="home-community-name">HUB <em>da Fé</em></span>
+            </div>
             <div>
               <h2>O que você encontra aqui?</h2>
               <p><ShieldCheck size={18} aria-hidden="true" /> Uma lista de profissionais e empresas da comunidade que oferecem serviços e produtos. A liderança do HUB confirma o vínculo de cada pessoa antes de mostrar seu perfil.</p>

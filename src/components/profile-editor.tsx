@@ -27,6 +27,11 @@ function formatBrazilianContact(value: string) {
   return new AsYouType("BR").input(trimmed.replace(/\D/g, "").slice(0, 11));
 }
 
+function formatInstagramHandle(value: string) {
+  const handle = value.replace(/^@+/, "");
+  return handle ? `@${handle}` : value.startsWith("@") ? "@" : "";
+}
+
 async function uploadRequest(path: string, body: object, fallback: string) {
   const response = await fetch(path, {
     method: "POST",
@@ -45,7 +50,7 @@ function editableProfile(initial: ProfileInput): ProfileInput {
     ...initial, serves_online: initial.serves_online ?? false, documents: initial.documents.filter(doc => doc.kind !== "presentation"),
     country: "BR", region, city: cities[0] || "",
     service_areas: cities.slice(1).map(city => ({ city, region, country: "BR" })),
-    instagram_username: initial.instagram_username || "",
+    instagram_username: formatInstagramHandle(initial.instagram_username || ""),
     public_phone: formatBrazilianContact(initial.public_phone || initial.public_whatsapp),
   };
 }
@@ -330,7 +335,13 @@ export function ProfileEditor({ id, version, initial, categories, assets, underR
                <p className="fine">Esse número será usado no botão do WhatsApp do seu perfil.</p>
                <label className="field">Instagram
                  <input placeholder="@seuusuario" maxLength={31} value={data.instagram_username || ""}
-                   {...bind("instagram_username")} onChange={event => set("instagram_username", event.target.value)} />
+                   {...bind("instagram_username")} onChange={event => {
+                     const field = event.currentTarget;
+                     const needsPrefix = field.value.length > 0 && !field.value.startsWith("@");
+                     const caret = (field.selectionStart ?? field.value.length) + (needsPrefix ? 1 : 0);
+                     set("instagram_username", formatInstagramHandle(field.value));
+                     requestAnimationFrame(() => field.setSelectionRange(caret, caret));
+                   }} />
                  {error("instagram_username")}
                </label>
              </div>

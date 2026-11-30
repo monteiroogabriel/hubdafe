@@ -1,5 +1,6 @@
 "use client";
 import { createClient } from "@supabase/supabase-js";
+import { AsYouType, parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { ImageUpload, ProfileImagePreview, ServicePhotoCarousel, type ProfileImageAsset } from "./profile-images";
 import imageStyles from "./profile-images.module.css";
 import { backendPublicEnv } from "@/lib/env";
@@ -15,6 +16,16 @@ import { profileDraftSchema, profileSchema, type ProfileInput } from "@/lib/vali
 type ImageSlot = "avatar" | "logo";
 type UploadStatus = { slot: string; message: string; error?: boolean };
 const maxServicePhotos = 8;
+
+function formatBrazilianContact(value: string) {
+  const trimmed = value.trim();
+  if (trimmed.startsWith("+")) {
+    const parsed = parsePhoneNumberFromString(trimmed);
+    if (parsed?.country !== "BR") return trimmed;
+    return new AsYouType("BR").input(parsed.nationalNumber);
+  }
+  return new AsYouType("BR").input(trimmed.replace(/\D/g, "").slice(0, 11));
+}
 
 async function uploadRequest(path: string, body: object, fallback: string) {
   const response = await fetch(path, {
@@ -35,7 +46,7 @@ function editableProfile(initial: ProfileInput): ProfileInput {
     country: "BR", region, city: cities[0] || "",
     service_areas: cities.slice(1).map(city => ({ city, region, country: "BR" })),
     instagram_username: initial.instagram_username || "",
-    public_phone: initial.public_phone || initial.public_whatsapp,
+    public_phone: formatBrazilianContact(initial.public_phone || initial.public_whatsapp),
   };
 }
 
@@ -306,8 +317,9 @@ export function ProfileEditor({ id, version, initial, categories, assets, underR
                  {error("website_url")}
                </label>
                <label className="field">Número de contato
-                 <input type="tel" value={data.public_phone} {...bind("public_phone")} onChange={event => {
-                   const phone = event.target.value;
+                 <input type="tel" inputMode="tel" autoComplete="tel-national" maxLength={15}
+                   value={data.public_phone} {...bind("public_phone")} onChange={event => {
+                   const phone = formatBrazilianContact(event.target.value);
                    clearServerErrors("public_phone");
                    setData(current => ({
                      ...current, public_phone: phone, public_whatsapp: current.public_whatsapp ? phone : "",

@@ -6,7 +6,7 @@ import styles from "./review.module.css";
 
 const initialErrors: ReviewDecisionErrors = {};
 
-export function ReviewDecision({ revision }: { revision: string }) {
+export function ReviewDecision({ revision, allowReject = true }: { revision: string; allowReject?: boolean }) {
   const [errors, submit, pending] = useActionState(decision, initialErrors);
   const [message, setMessage] = useState("");
   const [note, setNote] = useState("");
@@ -41,7 +41,7 @@ export function ReviewDecision({ revision }: { revision: string }) {
         {errors.form && <p className="notice error" role="alert">{errors.form}</p>}
         <div className={styles.decisionButtons}>
           <button type="submit" className="primary" name="decision" value="approve" disabled={pending}>Aprovar esta revisão</button>
-          <button type="submit" className="button secondary" name="decision" value="reject" disabled={pending}>Rejeitar e solicitar correção</button>
+          {allowReject && <button type="submit" className="button secondary" name="decision" value="reject" disabled={pending}>Rejeitar e solicitar correção</button>}
         </div>
         {pending && <p className="fine" role="status">Registrando a decisão…</p>}
       </form>

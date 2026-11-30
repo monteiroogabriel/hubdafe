@@ -48,14 +48,13 @@ export default async function Review({ params }: { params: Promise<{ id: string 
           <WhatsAppIcon /> Falar pelo WhatsApp
         </a>}
       </div>
-      {own && <p className="notice">Você não pode moderar seu próprio perfil.</p>}
       {revision && <>
         {approved && <ReviewComparison approved={approved} pending={revision} />}
         {approved ? <details className={styles.allFields}>
           <summary>Ver todos os dados da versão em revisão</summary>
           <ReviewDetails revision={revision} />
         </details> : <ReviewDetails revision={revision} />}
-        {revision.state === "pending_review" && !own && <ReviewDecision revision={revision.id} />}
+        {revision.state === "pending_review" && <ReviewDecision revision={revision.id} allowReject={!own} />}
       </>}
       <details className="card" style={{ marginBottom: 12 }}>
         <summary>Histórico de decisões</summary>

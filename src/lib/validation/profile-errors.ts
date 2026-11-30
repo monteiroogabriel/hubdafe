@@ -1,35 +1,87 @@
 import type { z } from "zod";
+import type { ProfileInput } from "./schemas";
 
-const labels: Record<string, string> = {
+const fieldLabels: Record<string, string> = {
   display_name: "Nome exibido", short_description: "Descrição curta", full_description: "Apresentação detalhada",
-  public_phone: "Número de contato", public_whatsapp: "Número de contato", public_email: "E-mail", website_url: "Site",
-  instagram_username: "Instagram", city: "Cidade", region: "Estado", country: "País",
-  title: "Nome do serviço", description: "Descrição do serviço", category_id: "Categoria",
-  service_areas: "Cidades atendidas", services: "Serviços", documents: "Arquivos", photos: "Fotos", alt_text: "Descrição da foto",
+  professional_name: "Nome profissional", business_name: "Nome da empresa",
+  title: "Nome do serviço", description: "Descrição do serviço", alt_text: "Descrição da foto",
+  city: "Cidade", region: "Estado",
 };
 
-export function profileValidationMessages(issues: z.core.$ZodIssue[]): string[] {
-  return [...new Set(issues.map(issue => {
-    const path = issue.path;
-    const field = String(path[path.length - 1] || "");
-    const service = path[0] === "services" && typeof path[1] === "number" ? `Serviço ${path[1] + 1} — ` : "";
-    const label = `${service}${labels[field] || labels[String(path[0])] || "Dados do perfil"}`;
-    if (field === "category_id") return `${label}: selecione uma categoria.`;
-    if (field === "public_phone" || field === "public_whatsapp") return `${label}: informe um telefone válido com DDD.`;
-    if (field === "public_email") return `${label}: informe um endereço de e-mail válido.`;
-    if (field === "website_url") return `${label}: informe um endereço completo começando com https:// ou deixe em branco.`;
-    if (field === "instagram_username") return `${label}: informe apenas o usuário, sem o link.`;
-    if (issue.code === "too_small") return `${label}: preencha com pelo menos ${issue.minimum} ${issue.origin === "array" ? "itens" : "caracteres"}.`;
-    if (issue.code === "too_big") return `${label}: use no máximo ${issue.maximum} ${issue.origin === "array" ? "itens" : "caracteres"}.`;
-    return `${label}: confira o preenchimento antes de salvar.`;
-  }))];
+function fieldMessage(issue: z.core.$ZodIssue, field: string): string {
+  switch (field) {
+    case "provider_type": return "Selecione o tipo de perfil.";
+    case "category_id": return "Selecione uma categoria.";
+    case "public_phone":
+    case "public_whatsapp": return "Informe um número de contato válido com DDD.";
+    case "public_email": return "Informe um endereço de e-mail válido.";
+    case "website_url": return "Informe um site HTTPS válido, como exemplo.com.br, ou deixe em branco.";
+    case "instagram_username": return "Informe apenas o usuário do Instagram, com até 30 caracteres.";
+    case "is_active": return "Confira se este serviço deve ficar ativo.";
+  }
+  if (issue.code === "too_small") return `Informe pelo menos ${issue.minimum} caracteres.`;
+  if (issue.code === "too_big") return `Use no máximo ${issue.maximum} caracteres.`;
+  const label = fieldLabels[field];
+  return label ? `Confira o preenchimento de “${label}”.` : "Confira os dados deste campo.";
 }
 
-export function profileFieldErrors(issues: z.core.$ZodIssue[]): Record<string,string> {
- const errors: Record<string,string> = {};
- for (const issue of issues) {
-  const path=issue.path.join('.').replace('public_whatsapp','public_phone');
-  errors[path] ||= profileValidationMessages([issue])[0];
- }
- return errors;
+export function profileFieldErrors(issues: z.core.$ZodIssue[], input?: Partial<ProfileInput>): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const issue of issues) {
+    const [group, index, field, photoIndex, photoField] = issue.path;
+    if (group === "documents") {
+      const kind = typeof index === "number" && Array.isArray(input?.documents) ? input.documents[index]?.kind : undefined;
+      const slot = kind === "avatar" || kind === "logo" ? `documents.${kind}` : "documents";
+      errors[slot] ||= "Remova a imagem inválida ou envie o arquivo novamente.";
+    } else if (group === "service_areas") {
+      if (field === "region" || field === "country") {
+        errors.region ||= "Selecione novamente o estado onde você atende.";
+      } else if (typeof index === "number") {
+        errors[`city.${index + 1}`] ||= "Remova esta cidade e adicione o nome correto, com até 100 caracteres.";
+      } else {
+        errors.city ||= "Revise a lista de cidades adicionadas.";
+      }
+    } else if (group === "services") {
+      if (typeof index !== "number") {
+        errors.services ||= "Adicione até 20 serviços.";
+      } else if (field === "photos") {
+        const path = `services.${index}.photos`;
+        if (typeof photoIndex === "number" && photoField === "alt_text") {
+          errors[`${path}.${photoIndex}.alt_text`] ||= fieldMessage(issue, photoField);
+        } else if (typeof photoIndex === "number") {
+          errors[`${path}.${photoIndex}`] ||= "Remova esta foto ou envie o arquivo novamente.";
+        } else {
+          errors[path] ||= "Adicione até 8 fotos por serviço.";
+        }
+      } else if (field === "service_id" || typeof field !== "string") {
+        errors[`services.${index}`] ||= "Remova este serviço e adicione-o novamente.";
+      } else {
+        errors[`services.${index}.${field}`] ||= fieldMessage(issue, field);
+      }
+    } else if (group === "country") {
+      errors.region ||= "Selecione novamente o estado onde você atende.";
+    } else if (group === "city" && input?.city) {
+      errors["city.0"] ||= "Remova esta cidade e adicione o nome correto, com até 100 caracteres.";
+    } else if (typeof group === "string") {
+      const path = group === "public_whatsapp" ? "public_phone" : group;
+      errors[path] ||= fieldMessage(issue, group);
+    }
+  }
+  return errors;
+}
+
+export function profileSubmissionErrors(data: ProfileInput, consent: boolean): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!data.region.trim()) errors.region = "Selecione o estado onde você atende.";
+  if (!data.city.trim() && !data.service_areas.some(area => area.city.trim())) {
+    errors.city = "Adicione pelo menos uma cidade onde você atende.";
+  }
+  if (!data.public_phone.trim() && !data.public_email.trim()) {
+    errors.public_phone = "Informe um número de contato ou um e-mail.";
+  }
+  if (!data.services.some(service => service.is_active !== false)) {
+    errors.services = "Adicione pelo menos um serviço ativo.";
+  }
+  if (!consent) errors.consent = "Marque a caixa para autorizar a publicação e enviar o perfil para revisão.";
+  return errors;
 }

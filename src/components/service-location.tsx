@@ -21,6 +21,8 @@ export function ServiceLocation({ region, cities: selectedCities, onChange, onPe
   const key = `${state}:${retry}`;
   const cities = result.key === key ? result.cities : [];
   const status = result.key === key ? result.status : "loading";
+  const showCityInput = adding || selectedCities.length === 0;
+  const cityError = message || errors.city;
 
   function addCity() {
     const city = draft.trim().replace(/\s+/g, " ");
@@ -57,21 +59,43 @@ export function ServiceLocation({ region, cities: selectedCities, onChange, onPe
       {brazilStates.map(([code, name]) => <option key={code} value={code}>{name} ({code})</option>)}
     </select>{errors.region&&<span className="field-error" id="error-region" role="alert">{errors.region}</span>}</label>
     {state && <div>
-      <span className="field">Cidades onde atende</span><div tabIndex={-1} aria-invalid={!!errors.city} aria-describedby={errors.city?"error-city":undefined}>{errors.city&&<span className="field-error" id="error-city" role="alert">{errors.city}</span>}</div>
+      <span className="field">Cidades onde atende</span>
       {!!selectedCities.length && <ul aria-label="Cidades adicionadas" style={{listStyle:"none",padding:0,margin:"0 0 14px",display:"grid",gap:8}}>
-        {selectedCities.map((city,index)=><li key={`${city.toLocaleLowerCase("pt-BR")}-${index}`} className="pill" style={{justifyContent:"space-between",padding:"8px 12px"}}>
-          <span>{city} · {state}</span>
-          <button type="button" className="subtle-button" aria-label={`Remover ${city}`} onClick={()=>{onChange(state,selectedCities.filter((_,i)=>i!==index));setMessage("");}}>Remover</button>
-        </li>)}
+        {selectedCities.map((city, index) => {
+          const error = errors[`city.${index}`];
+          const errorId = `${id}-city-error-${index}`;
+          return <li key={`${city.toLocaleLowerCase("pt-BR")}-${index}`}>
+            <div className="pill" style={{ justifyContent: "space-between", padding: "8px 12px" }}>
+              <span>{city} · {state}</span>
+              <button type="button" className="subtle-button" aria-label={`Remover ${city}`}
+                data-field-error={error ? "" : undefined} aria-describedby={error ? errorId : undefined} onClick={() => {
+                  onChange(state, selectedCities.filter((_, position) => position !== index));
+                  setMessage("");
+                }}>Remover</button>
+            </div>
+            {error && <span id={errorId} className="field-error" role="alert">{error}</span>}
+          </li>;
+        })}
       </ul>}
-      {adding ? <>
+      {showCityInput ? <>
         <label className="field sr-only" htmlFor={`${id}-city`}>Nome da cidade</label>
-        <input id={`${id}-city`} required={selectedCities.length===0} value={draft} list={id} maxLength={100} autoComplete="address-level2" placeholder={status === "loading" ? "Carregando sugestões…" : "Digite uma cidade, por exemplo Campinas"} onChange={event=>{setDraft(event.target.value);onPendingChange(Boolean(event.target.value.trim()));setMessage("");}} onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();addCity();}}}/>
+        <input id={`${id}-city`} name="city" required={selectedCities.length===0} value={draft}
+          list={id} maxLength={100} autoComplete="address-level2" aria-invalid={!!cityError}
+          aria-describedby={cityError ? `${id}-city-error` : undefined}
+          placeholder={status === "loading" ? "Carregando sugestões…" : "Digite uma cidade, por exemplo Campinas"}
+          onChange={event=>{setDraft(event.target.value);onPendingChange(Boolean(event.target.value.trim()));setMessage("");}}
+          onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();addCity();}}}/>
+        {cityError && <span className="field-error" id={`${id}-city-error`} role="alert">{cityError}</span>}
         <datalist id={id}>{cities.map(name => <option value={name} key={name} />)}</datalist>
         <div className="actions" style={{marginTop:8}}><button type="button" className="button small" onClick={addCity}>Adicionar cidade</button>{selectedCities.length>0&&<button type="button" className="subtle-button" onClick={()=>{setAdding(false);setDraft("");onPendingChange(false);setMessage("");}}>Cancelar</button>}</div>
-      </> : <button type="button" className="button secondary small" onClick={()=>setAdding(true)}>Adicionar outra cidade</button>}
+      </> : <>
+        <button type="button" className="button secondary small" data-field-error={cityError ? "" : undefined}
+          aria-describedby={cityError ? `${id}-city-error` : undefined} onClick={() => setAdding(true)}>
+          Adicionar outra cidade
+        </button>
+        {cityError && <span className="field-error" id={`${id}-city-error`} role="alert">{cityError}</span>}
+      </>}
       <p className="fine">Escolha o estado e adicione uma ou mais cidades. Elas serão exibidas no seu perfil e usadas na busca do diretório.</p>
-      {message&&<p className="notice error" role="alert">{message}</p>}
       {status === "error" && <p className="fine" role="status">Não foi possível carregar as sugestões. Você pode digitar a cidade ou <button type="button" className="subtle-button" onClick={() => setRetry(value => value + 1)}>Tentar novamente</button>.</p>}
     </div>}
   </div>;

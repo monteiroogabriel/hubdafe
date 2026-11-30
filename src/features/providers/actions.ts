@@ -1,36 +1,96 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requireProvider } from "@/lib/security/auth";
-import { profileDraftSchema, profileSchema } from "@/lib/validation/schemas";
+import { profileDraftSchema, profileSchema, type ProfileInput } from "@/lib/validation/schemas";
 import { safeError } from "@/lib/security/http";
 import { z } from "zod";
-import { profileFieldErrors } from "@/lib/validation/profile-errors";
+import { profileFieldErrors, profileSubmissionErrors } from "@/lib/validation/profile-errors";
+
+async function profileSaveError(
+  error: { code: string; message: string },
+  { client, user }: Awaited<ReturnType<typeof requireProvider>>,
+  revisionId: string,
+  input: ProfileInput,
+): Promise<{ error: string; fieldErrors?: Record<string, string> }> {
+  if (error.code === "23514" && error.message.includes("provider_revisions_website_url_check")) {
+    return {
+      error: "Confira o endereço do site.",
+      fieldErrors: { website_url: "Informe um site HTTPS válido, como exemplo.com.br, ou deixe em branco." },
+    };
+  }
+  if (error.message === "INACTIVE_CATEGORY") {
+    const message = "Esta categoria não está disponível. Selecione uma categoria ativa.";
+    const categoryIds = [...new Set(input.services.map(service => service.category_id))];
+    const [categories, previous] = await Promise.all([
+      client.from("categories").select("id").eq("is_active", true).in("id", categoryIds),
+      client.from("service_revisions").select("service_id,category_id").eq("revision_id", revisionId),
+    ]);
+    const fieldErrors: Record<string, string> = {};
+    if (categories.data && previous.data) {
+      const activeIds = new Set(categories.data.map(category => category.id));
+      const previousCategoryIds = new Map(previous.data.map(service => [service.service_id, service.category_id]));
+      input.services.forEach((service, index) => {
+        if (!activeIds.has(service.category_id) && previousCategoryIds.get(service.service_id ?? "") !== service.category_id) {
+          fieldErrors[`services.${index}.category_id`] = message;
+        }
+      });
+    }
+    return { error: message, fieldErrors: Object.keys(fieldErrors).length ? fieldErrors : { services: message } };
+  }
+  if (error.message === "FILE_OWNERSHIP") {
+    const message = "Esta imagem não está mais disponível. Remova-a ou envie o arquivo novamente.";
+    const assetIds = [...new Set([
+      ...input.documents.map(image => image.asset_id),
+      ...input.services.flatMap(service => service.photos.map(photo => photo.asset_id)),
+    ])];
+    const { data: assets } = await client.from("file_assets").select("id,provider_profiles!inner(owner_user_id)")
+      .eq("provider_profiles.owner_user_id", user.id).eq("state", "ready").eq("kind", "image").in("id", assetIds);
+    const fieldErrors: Record<string, string> = {};
+    if (assets) {
+      const readyIds = new Set(assets.map(asset => asset.id));
+      input.documents.forEach(image => {
+        const field = image.kind === "presentation" ? "documents" : `documents.${image.kind}`;
+        if (!readyIds.has(image.asset_id)) fieldErrors[field] = message;
+      });
+      input.services.forEach((service, index) => service.photos.forEach((photo, photoIndex) => {
+        if (!readyIds.has(photo.asset_id)) fieldErrors[`services.${index}.photos.${photoIndex}`] = message;
+      }));
+    }
+    return {
+      error: "Uma imagem não está mais disponível. Remova a imagem ou envie o arquivo novamente.",
+      fieldErrors: Object.keys(fieldErrors).length ? fieldErrors : undefined,
+    };
+  }
+  return { error: safeError(error) };
+}
+
 export async function saveAndSubmitProfile(id: string, version: number, input: unknown, consent: boolean) {
-  const { client } = await requireProvider();
+  const session = await requireProvider();
   const data = profileSchema.safeParse(input);
   if (!data.success) return { error: "Confira os campos indicados abaixo.", fieldErrors: profileFieldErrors(data.error.issues) };
   if (!z.uuid().safeParse(id).success || !Number.isSafeInteger(version)) return { error: "Perfil inválido." };
-  if (consent !== true) return { error: "Autorize a publicação antes de enviar o perfil." };
+  const fieldErrors = profileSubmissionErrors(data.data, consent === true);
+  if (Object.keys(fieldErrors).length) return { error: "Confira os campos indicados abaixo.", fieldErrors };
 
-  const { error } = await client.rpc("save_and_submit_revision", {
+  const { error } = await session.client.rpc("save_and_submit_revision", {
     p_revision: id, p_version: version, p_data: data.data, p_consent: consent,
   });
-  if (error) return { error: safeError(error) };
+  if (error) return profileSaveError(error, session, id, data.data);
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/perfil");
   revalidatePath("/admin");
   return { success: true };
 }
 export async function saveInitialProfileDraft(id: string, version: number, input: unknown) {
-  const { client } = await requireProvider();
+  const session = await requireProvider();
   const data = profileDraftSchema.safeParse(input);
   if (!data.success) return { error: "Confira os campos indicados abaixo.", fieldErrors: profileFieldErrors(data.error.issues) };
   if (!z.uuid().safeParse(id).success || !Number.isSafeInteger(version)) return { error: "Perfil inválido." };
 
-  const { error } = await client.rpc("save_initial_profile_draft", {
+  const { error } = await session.client.rpc("save_initial_profile_draft", {
     p_revision: id, p_version: version, p_data: data.data,
   });
-  if (error) return { error: safeError(error) };
+  if (error) return profileSaveError(error, session, id, data.data);
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/perfil");
   return { success: true };

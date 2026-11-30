@@ -3,7 +3,21 @@ import { parsePhoneNumberFromString } from "libphonenumber-js";
 const parsePhone = (value: string) => value.startsWith("+") ? parsePhoneNumberFromString(value) : parsePhoneNumberFromString(value, "BR");
 export const phone = z.string().trim().refine(v => v === "" || !!parsePhone(v)?.isValid(), "Informe um número de telefone válido.").transform(v => v ? parsePhone(v)!.number : "");
 const email = z.union([z.email(), z.literal("")]);
-const website = z.union([z.url().refine(v => { const u = new URL(v); return u.protocol === "https:" && !u.username && !u.password; }, "Use um endereço HTTPS sem credenciais."), z.literal("")]);
+const website = z.string().trim().transform((value, ctx) => {
+  if (!value) return "";
+  try {
+    const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(value);
+    const url = new URL(hasScheme ? value : `https://${value}`);
+    if (url.protocol === "https:" && !url.username && !url.password
+      && (hasScheme || url.hostname.includes(".")) && url.href.length <= 2000) {
+      return url.href;
+    }
+  } catch {
+    // Report invalid input as a field error.
+  }
+  ctx.addIssue({ code: "custom", message: "Informe um site HTTPS válido, como exemplo.com.br." });
+  return z.NEVER;
+});
 export const profileSchema = z.object({
   provider_type: z.enum(["individual", "business"]), display_name: z.string().trim().min(2).max(100),
   professional_name: z.string().max(100).default(""), business_name: z.string().max(100).default(""),

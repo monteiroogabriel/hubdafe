@@ -144,14 +144,16 @@ describe("Saving and submitting a provider revision together", () => {
   it("keeps the original submission pending if saving fails and rejects stale or unauthorized edits", async () => {
     await identity(b);
     const revisionId = await rpc<string>("start_draft");
-    const original = input(category);
+    const original = { ...input(category), website_url: " HTTPS://example.test " };
     await rpc("save_and_submit_revision", [revisionId, 1, original, true]);
 
-    const readRevision = async () => (await db.query<{ state: string; version: number; display_name: string }>(
-      "select state, version, display_name from public.provider_revisions where id=$1", [revisionId],
+    const readRevision = async () => (await db.query<{ state: string; version: number; display_name: string; website_url: string }>(
+      "select state, version, display_name, website_url from public.provider_revisions where id=$1", [revisionId],
     )).rows[0];
     const pending = await readRevision();
-    expect(pending).toMatchObject({ state: "pending_review", display_name: original.display_name });
+    expect(pending).toMatchObject({
+      state: "pending_review", display_name: original.display_name, website_url: "https://example.test",
+    });
 
     const changed = { ...original, display_name: "Nome alterado" };
     await expect(rpc("save_and_submit_revision", [revisionId, pending.version, changed, false]))

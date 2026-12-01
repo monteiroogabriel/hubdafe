@@ -17,6 +17,7 @@ export function backendEnv() {
   if (!parsed.success) throw new Error("BACKEND_NOT_CONFIGURED");
   return parsed.data;
 }
+export function providerPlanPreviewEnabled() { return process.env.PROVIDER_PLAN_PREVIEW === "true" || process.env.MERCADO_PAGO_ENVIRONMENT === "production"; }
 export function appUrl() { return process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"; }
 export function secret(name: string) {
   const value = process.env[name];

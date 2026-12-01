@@ -1,0 +1,199 @@
+.pricing {
+  scroll-margin-top: 20px;
+  background: var(--surface-muted);
+  border-top: 1px solid var(--line);
+}
+
+.pricingGrid {
+  display: grid;
+  align-items: center;
+  gap: clamp(24px, 6vw, 88px);
+}
+
+.pricingIntro h2 {
+  max-width: 13ch;
+  margin-bottom: 14px;
+  font-size: clamp(2rem, 5vw, 3.8rem);
+  font-weight: 700;
+  letter-spacing: -.05em;
+}
+
+.pricingIntro > p:not(:first-child) {
+  max-width: 49ch;
+}
+
+.pricingCard,
+.panel,
+.controls {
+  min-width: 0;
+  padding: clamp(20px, 4vw, 34px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.pricingCard h3 {
+  margin-bottom: 10px;
+  font-size: 1.15rem;
+}
+
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 16px;
+  line-height: 1.12;
+}
+
+.price strong {
+  color: var(--navy);
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 750;
+  letter-spacing: -.055em;
+}
+
+.benefits {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 24px;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.benefits li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.45;
+}
+
+.benefits svg {
+  flex: none;
+  margin-top: 2px;
+  color: #46694e;
+}
+
+.previewNote {
+  margin-bottom: 0;
+  color: #695226;
+  font-size: .88rem;
+  font-weight: 650;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 22px;
+  padding: 10px 14px;
+  border: 1px solid #dfcfac;
+  border-radius: 12px;
+  background: #fcf6e8;
+}
+
+.banner > span {
+  background: #f3ead4;
+}
+
+.bannerCopy {
+  display: grid;
+  flex: 1;
+  min-width: 112px;
+  line-height: 1.3;
+}
+
+.bannerCopy > span {
+  color: #695226;
+  font-size: .83rem;
+}
+
+.planGrid {
+  display: grid;
+  gap: 16px;
+}
+
+.panel > span:first-child {
+  margin-bottom: 14px;
+}
+
+.panel h2,
+.controls h2,
+.dialog h2 {
+  margin-bottom: 10px;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.panel > p:last-child {
+  margin-bottom: 0;
+}
+
+.trialData {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+.trialData dt {
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+.trialData dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.status[data-expired="true"] {
+  color: #872d20;
+}
+
+.controls {
+  margin-top: 16px;
+}
+
+.controls label {
+  max-width: 320px;
+  margin-bottom: 0;
+}
+
+.controls button {
+  margin-top: 16px;
+}
+
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.dialog::backdrop {
+  background: #122f3680;
+}
+
+.dialog > p:first-child {
+  margin-bottom: 10px;
+}
+
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (min-width: 660px) {
+  .pricingGrid,
+  .planGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

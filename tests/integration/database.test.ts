@@ -296,3 +296,28 @@ describe("Service presentations", () => {
   expect(await rpc("resolve_file", [pdf.public_key, null, "aal1"])).toBeNull();
  });
 });
+
+describe('Annual Pix entitlements',()=>{
+ it('anonymous and account owners cannot grant payment access',async()=>{
+  await identity(a);
+  await expect(rpc('record_pix_status',[a,'processed','accredited',new Date().toISOString(),null,null,'ORDfake'])).rejects.toThrow(/permission denied/);
+ });
+ it('test payments never grant a paid year and duplicate production events grant only once',async()=>{
+  await db.exec('reset role');
+  const test = await db.query<{id:string}>("insert into public.plan_pix_orders(user_id,environment,amount) values ($1,'test',50) returning id",[a]);
+  const testId=test.rows[0].id;
+  await rpc('record_pix_status',[testId,'processed','accredited','2026-12-01T10:00:00Z',null,null,'ORDtest']);
+  const unpaid=await db.query<{valid_until:string|null}>('select valid_until from public.plan_pix_orders where id=$1',[testId]);
+  expect(unpaid.rows[0].valid_until).toBeNull();
+  const reserved=await rpc<{id:string}>('reserve_pix_order',[a,'production']);
+  expect((await rpc<{id:string}>('reserve_pix_order',[a,'production'])).id).toBe(reserved.id);
+  const first=await rpc<{valid_until:string}>('record_pix_status',[reserved.id,'processed','accredited','2026-12-01T11:00:00Z',null,null,'ORDlive']);
+  const duplicate=await rpc<{valid_until:string}>('record_pix_status',[reserved.id,'processed','accredited','2026-12-01T11:00:00Z',null,null,'ORDlive']);
+  expect(duplicate.valid_until).toBe(first.valid_until);
+  await expect(rpc('reserve_pix_order',[a,'production'])).rejects.toThrow(/PLAN_ACTIVE/);
+  await rpc('record_pix_status',[reserved.id,'refunded','refunded','2026-12-01T12:00:00Z',null,null,'ORDlive']);
+  await rpc('record_pix_status',[reserved.id,'processed','accredited','2026-12-01T11:00:00Z',null,null,'ORDlive']);
+  const state=await db.query<{status:string}>('select status from public.plan_pix_orders where id=$1',[reserved.id]);
+  expect(state.rows[0].status).toBe('refunded');
+ });
+});

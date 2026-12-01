@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, FolderOpen, LayoutGrid, LogOut, ShieldCheck, Tags, UserCog, UserRound, Users } from "lucide-react";
+import { ArrowUpRight, CalendarDays, FolderOpen, LayoutGrid, LogOut, ShieldCheck, Tags, UserCog, UserRound, Users } from "lucide-react";
+import { providerPlanPath } from "@/features/provider-plan/plan";
 import { Brand } from "./brand";
 
 const memberLinks = [
@@ -11,6 +12,8 @@ const memberLinks = [
   { href: "/dashboard/seguranca", title: "Minha conta", icon: ShieldCheck },
 ];
 
+const previewMemberLinks = [...memberLinks, { href: providerPlanPath, title: "Meu plano", icon: CalendarDays }];
+
 const adminLinks = [
   { href: "/admin", title: "Perfis", icon: Users },
   { href: "/admin/categorias", title: "Categorias", icon: Tags },
@@ -18,11 +21,12 @@ const adminLinks = [
   { href: "/admin/administradores", title: "Administradores", mobileTitle: "Admins", icon: UserCog },
 ];
 
-export function Workspace({ children, admin = false, canAdmin = false, canProvide = true }: {
+export function Workspace({ children, admin = false, canAdmin = false, canProvide = true, showPlanPreview = false }: {
   children: React.ReactNode;
   canProvide?: boolean;
   admin?: boolean;
   canAdmin?: boolean;
+  showPlanPreview?: boolean;
 }) {
   const pathname = usePathname();
 
@@ -43,7 +47,7 @@ export function Workspace({ children, admin = false, canAdmin = false, canProvid
         {(admin ? adminLinks : !canProvide ? [
           { href: "/profissionais", title: "Serviços", icon: Users },
           { href: "/dashboard/seguranca", title: "Minha conta", icon: ShieldCheck },
-        ] : memberLinks).map(({ href, title, icon: Icon, ...item }, index) => {
+        ] : showPlanPreview ? previewMemberLinks : memberLinks).map(({ href, title, icon: Icon, ...item }, index) => {
           const active = pathname === href || (index > 0 && pathname.startsWith(href + "/")) ||
             (admin && index === 0 && pathname.startsWith("/admin/perfis/"));
           return (

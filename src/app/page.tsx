@@ -3,6 +3,8 @@ import { ArrowRight, ShieldCheck } from "lucide-react";
 import { BrandMark } from "@/components/layout/brand";
 import { HomeServiceCarousel } from "@/components/home-service-carousel";
 import { categories } from "@/features/providers/queries";
+import { ProviderPricing } from "@/features/provider-plan/pricing";
+import { providerPlanPreviewEnabled } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +52,8 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {providerPlanPreviewEnabled() && <ProviderPricing />}
     </div>
   );
 }

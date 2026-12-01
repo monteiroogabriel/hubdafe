@@ -36,3 +36,9 @@ it('preserves the idempotency reservation on a network timeout', async()=>{
  vi.stubGlobal('fetch',vi.fn().mockRejectedValue(new Error('timeout')));const {createPix}=await import('@/features/provider-plan/payment');
  await expect(createPix({id:'same-key',order_id:null,environment:'production',amount:29.90},'owner@example.test')).rejects.toThrow('timeout');expect(from).not.toHaveBeenCalled();
 });
+it('enforces a short cooldown after the provider reports high risk',async()=>{
+ const {riskRetrySeconds}=await import('@/features/provider-plan/payment');
+ const now=new Date().toISOString();expect(riskRetrySeconds({status_detail:'high_risk',updated_at:now})).toBeGreaterThan(290);
+ expect(riskRetrySeconds({status_detail:'processing_error',updated_at:now})).toBe(0);
+ expect(riskRetrySeconds({status_detail:'high_risk',updated_at:'2020-01-01T00:00:00Z'})).toBe(0);
+});

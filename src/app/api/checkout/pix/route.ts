@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { technicalClient } from '@/lib/supabase/server';
 import { sameOrigin } from '@/lib/security/http';
-import { createPix, pixError } from '@/features/provider-plan/payment';
+import { createPix, pixError, riskRetryMessage, riskRetrySeconds } from '@/features/provider-plan/payment';
 import { mercadoRequest, paymentConfigured, paymentEnvironment, syncOrder } from '@/features/provider-plan/mercado-pago';
 export const runtime='nodejs';
 const cookieName='hub_pix_checkout';
@@ -33,6 +33,8 @@ export async function POST(request:Request) {
    const fresh=Date.now()-Date.parse(existing.updated_at)<10000?existing:await syncOrder(existing.id,await mercadoRequest(`/${encodeURIComponent(existing.order_id)}`));
    return Response.json({order:publicOrder(fresh)});
   }
+  const retrySeconds=riskRetrySeconds(existing);
+  if(retrySeconds)return Response.json({error:riskRetryMessage},{status:429,headers:{'Retry-After':String(retrySeconds)}});
   const email=z.email().max(254).safeParse(typeof input.email==='string'?input.email.trim().toLowerCase():'');
   if(!email.success)return Response.json({error:'Informe um e-mail válido para vincular seu plano.',field:'email'},{status:400});
   const jar=await cookies(); let token=jar.get(cookieName)?.value;

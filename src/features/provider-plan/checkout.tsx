@@ -1,56 +1,49 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AlertCircle, ArrowRight, Check, CheckCircle2, Copy, QrCode, RefreshCw, ShieldCheck } from 'lucide-react';
 import { annualPrice } from './plan';
+import { PlanStatusCard } from './status-card';
+import { paymentLabel, planDate, planState, type PlanData, type PlanOrder } from './state';
 import styles from './plan.module.css';
-type Order = { id: string; status: string; qr_code: string | null; qr_image: string | null; expires_at: string; valid_until?: string | null };
-export function ProviderCheckout() {
-  const [order, setOrder] = useState<Order | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
-  const [environment, setEnvironment] = useState('test');
-  const [validUntil, setValidUntil] = useState<string | null>(null);
-  const inFlight = useRef(false);
-  const [days, setDays] = useState<number | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch('/api/plano', { signal: controller.signal }).then(async r => { if (!r.ok) throw new Error('PLAN_UNAVAILABLE'); return r.json(); }).then(data => {
-      if (data.trialEndsAt) setDays(Math.max(0, Math.ceil((Date.parse(data.trialEndsAt) - Date.now()) / 86400000)));
-      setEnvironment(data.environment || 'test');
-      setValidUntil(data.validUntil);
-      setOrder(data.order || null);
-    }).catch(() => { if (!controller.signal.aborted) setError('Não foi possível carregar o plano. Atualize a página.'); });
-    return () => controller.abort();
-  }, []);
-  const generate = useCallback(async (orderId?: string) => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true); setError(''); setCopied(false);
-    try {
-      const response = await fetch('/api/plano/pix', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Não foi possível gerar o Pix.');
-      setOrder(data.order);
-      if (data.order?.valid_until) setValidUntil(data.order.valid_until);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Tente novamente.'); }
-    finally { setBusy(false); inFlight.current = false; }
-  }, []);
-  useEffect(() => {
-    if (!order || !['action_required', 'processing'].includes(order.status)) return;
-    const timer = setInterval(() => { if (!document.hidden) void generate(order.id); }, 15000);
-    return () => clearInterval(timer);
-  }, [order, generate]);
-  return <>
-    <div className="workspace-heading"><h1>Meu plano</h1><p>Acompanhe seu teste grátis e o pagamento anual.</p></div>
-    <div className={styles.planGrid}>
-      <section className={styles.panel}><h2>{validUntil ? 'Plano anual' : 'Teste grátis'}</h2><p>{validUntil && Date.parse(validUntil) > new Date().getTime() ? `Plano ativo até ${new Date(validUntil).toLocaleDateString('pt-BR')}.` : days === null ? 'Carregando prazo…' : days ? `Restam ${days} dias de teste.` : 'Seu período de teste terminou.'}</p><p>O plano custa {annualPrice} por ano, com renovação manual por Pix.</p></section>
-      <section className={styles.panel}><h2>{environment === 'production' ? 'Pagar com Pix' : 'Pix de teste'}</h2>{environment === 'test' ? <p>Simulação de R$ 50,00 exigida pelo Mercado Pago. A aprovação é automática no teste. Nenhum pagamento real é necessário e esta simulação não ativa um plano pago.</p> : <p>Pague {annualPrice} para publicar seu perfil por um ano, sujeito à aprovação da liderança. A ativação acontece após a confirmação do Mercado Pago.</p>}
-        {order && <p role="status">{order.status === 'processed' ? (environment === 'test' ? 'Pagamento de teste confirmado.' : 'Pagamento confirmado. Seu plano está ativo.') : order.status === 'action_required' ? 'QR Code gerado. Aguardando o pagamento.' : `Situação: ${order.status === 'creating' ? 'Gerando Pix' : order.status === 'processing' ? 'Processando' : 'Pagamento encerrado'}`}</p>}
-        {order && ['action_required','processing'].includes(order.status) && order.qr_image && <img src={`data:image/png;base64,${order.qr_image}`} width={240} height={240} alt="QR Code Pix" style={{ maxWidth: '100%', height: 'auto' }} />}
-        {order && ['action_required','processing'].includes(order.status) && order.qr_code && <div className="field"><label htmlFor="pix-code">Pix Copia e Cola</label><textarea id="pix-code" readOnly value={order.qr_code} rows={3} /><button className="button secondary" onClick={async () => { try { await navigator.clipboard.writeText(order.qr_code!); setCopied(true); } catch { setError('Selecione e copie o código acima.'); } }}>{copied ? 'Código copiado' : 'Copiar código'}</button></div>}
-        <p><button className="button" disabled={busy || !!(validUntil && Date.parse(validUntil) > new Date().getTime() + 30 * 86400000)} onClick={() => void generate(order && ['creating','action_required','processing'].includes(order.status) ? order.id : undefined)}>{validUntil && Date.parse(validUntil) > new Date().getTime() + 30 * 86400000 ? 'Plano ativo' : busy ? 'Aguarde…' : order && ['creating','action_required','processing'].includes(order.status) ? 'Verificar pagamento' : (environment === 'production' ? 'Gerar Pix de R$ 29,90' : 'Gerar QR Code de teste')}</button></p>
-        {error && <p role="alert" style={{ color: 'var(--danger, #a52c22)' }}>{error}</p>}
-      </section>
-    </div>
-  </>;
+async function readPlan(signal?:AbortSignal):Promise<PlanData>{
+ const r=await fetch('/api/plano',{signal,cache:'no-store'});const body=await r.json();if(!r.ok)throw Error(body.error||'Não foi possível carregar seu plano.');return body;
+}
+export function ProviderCheckout(){
+ const [data,setData]=useState<PlanData|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[copied,setCopied]=useState(false);
+ const inFlight=useRef(false);
+ useEffect(()=>{const abort=new AbortController();readPlan(abort.signal).then(setData).catch(e=>{if(!abort.signal.aborted)setError(e.message);});return()=>abort.abort();},[]);
+ const generate=useCallback(async(orderId?:string)=>{
+  if(inFlight.current)return;inFlight.current=true;setBusy(true);setError('');setCopied(false);
+  try{const response=await fetch('/api/plano/pix',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderId})});const result=await response.json();if(!response.ok)throw Error(result.error||'Não foi possível gerar o Pix.');
+   const order=result.order as PlanOrder;setData(previous=>previous?{...previous,order,validUntil:order.valid_until||previous.validUntil}:previous);setData(await readPlan());
+  }catch(e){setError(e instanceof Error?e.message:'Tente novamente.');}finally{setBusy(false);inFlight.current=false;}
+ },[]);
+ const order=data?.order;
+ const pending=!!order&&['action_required','processing'].includes(order.status);
+ useEffect(()=>{if(!pending||!order)return;const timer=setInterval(()=>{if(!document.hidden)void generate(order.id);},15000);return()=>clearInterval(timer);},[pending,order,generate]);
+ const summary=data?planState(data):null;
+ return <>
+  <div className="workspace-heading"><h1>Meu plano</h1><p>Sua assinatura, pagamentos e renovação em um só lugar.</p></div>
+  {!data?<section className={styles.panel} aria-busy={!error}><p>{error||'Carregando seu plano…'}</p>{error&&<button className="button secondary" onClick={()=>{setError('');void readPlan().then(setData).catch(e=>setError(e.message));}}>Tentar novamente</button>}</section>:<div className={styles.subscriptionLayout}>
+   <div><PlanStatusCard data={data}/>
+    <div className={styles.planReassurance}><ShieldCheck size={18} aria-hidden="true"/><span>Renovação manual. Você nunca será cobrado automaticamente.</span></div>
+    {data.history?.length>0&&<details className={styles.paymentHistory}><summary>Histórico de pagamentos <span>{data.history.length}</span></summary><ul>{data.history.map(item=><li key={item.id}><div><strong>{new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(item.amount))}</strong><small>{planDate(item.paid_at||item.created_at)}</small></div><span className={styles.historyStatus} data-paid={item.status==='processed'&&item.status_detail==='accredited'}>{paymentLabel(item.status,item.status_detail)}</span></li>)}</ul></details>}
+   </div>
+   {summary?.canRenew?<section className={styles.checkoutPanel} aria-labelledby="pix-title">
+    <span className={styles.checkoutEyebrow}><QrCode size={18} aria-hidden="true"/>Pagamento via Pix</span>
+    <h2 id="pix-title">{pending?'Seu Pix está pronto':data.validUntil?'Renovar plano anual':'Ativar plano anual'}</h2>
+    <p className={styles.subscriptionPrice}><strong>{annualPrice}</strong><span>por ano</span></p>
+    {data.environment==='test'&&<p className="notice">Ambiente de teste: simulação de R$ 50,00. Não pague pelo banco.</p>}
+    {pending&&order?.qr_code?<>
+     <div className={styles.pixImageFrame}>{order.qr_image&&<img src={`data:image/png;base64,${order.qr_image}`} width={220} height={220} alt="QR Code Pix para pagar o plano anual"/>}</div>
+     <p className={styles.pixHint}>Escaneie pelo aplicativo do seu banco ou use o código abaixo.</p>
+     <label className="field" htmlFor="pix-code">Pix Copia e Cola<textarea id="pix-code" readOnly value={order.qr_code} rows={2}/></label>
+     <button className="button" onClick={async()=>{try{await navigator.clipboard.writeText(order.qr_code!);setCopied(true);}catch{setError('Selecione e copie o código acima.');}}}><Copy size={17} aria-hidden="true"/>{copied?'Código copiado':'Copiar código Pix'}</button>
+     <div className={styles.waitingPayment} role="status"><span/>Aguardando pagamento</div><p className={styles.pixHint}>A confirmação aparece automaticamente. Válido até {planDate(order.expires_at)}.</p>
+     <button className={styles.refreshPayment} disabled={busy} onClick={()=>void generate(order.id)}><RefreshCw size={15} aria-hidden="true"/>{busy?'Verificando…':'Já paguei, verificar'}</button>
+    </>:<><p>Um pagamento para um ano de acesso ao plano. Sem renovação automática.</p><ul className={styles.checkoutBenefits}><li><Check size={16}/>Plano ativado após a confirmação</li><li><Check size={16}/>Informações do perfil preservadas</li></ul><button className="button" disabled={busy||!data.configured} onClick={()=>void generate()}>{busy?'Gerando seu Pix…':'Gerar Pix de R$ 29,90'}<ArrowRight size={17} aria-hidden="true"/></button>{!data.configured&&<p className={styles.pixHint}>O pagamento está temporariamente indisponível.</p>}<p className={styles.pixHint}>A publicação do perfil depende da aprovação da liderança.</p></>}
+    {error&&<div className={styles.checkoutError} role="alert"><AlertCircle size={18} aria-hidden="true"/><span>{error}</span></div>}
+   </section>:<section className={styles.renewalPanel}><CheckCircle2 size={30} aria-hidden="true"/><h2>Tudo certo por aqui</h2><p>Seu pagamento está confirmado. A renovação ficará disponível a partir de <strong>{planDate(summary?.renewalAt)}</strong>.</p><p className={styles.pixHint}>Você poderá gerar um novo Pix aqui, nos últimos 30 dias do plano.</p></section>}
+  </div>}
+ </>;
 }

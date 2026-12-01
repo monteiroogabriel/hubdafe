@@ -21,7 +21,14 @@ export async function createPix(local: { id: string; order_id: string | null; en
   }
 }
 export function pixError(error: unknown) {
+  if(error instanceof MercadoPagoError&&error.code==='high_risk')return riskRetryMessage;
   return error instanceof MercadoPagoError && error.status === 402
     ? 'O Mercado Pago não conseguiu gerar o Pix. Tente novamente em alguns minutos. Nenhum pagamento foi realizado.'
     : 'Não foi possível gerar ou consultar o Pix agora. Tente novamente em alguns minutos.';
 }
+
+export function riskRetrySeconds(order:{status_detail?:string|null;updated_at?:string|null}|null) {
+ if(order?.status_detail!=='high_risk'||!order.updated_at)return 0;
+ return Math.max(0,Math.ceil((Date.parse(order.updated_at)+5*60000-Date.now())/1000));
+}
+export const riskRetryMessage='O Mercado Pago não autorizou esta tentativa. Aguarde alguns minutos antes de tentar novamente. Se persistir, procure o suporte do Mercado Pago.';

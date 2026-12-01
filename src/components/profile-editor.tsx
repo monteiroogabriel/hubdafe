@@ -13,6 +13,8 @@ import { changedProfileFields } from "@/lib/validation/profile-changes";
 import { ProfileDialog } from "./profile-dialog";
 import { profileFieldErrors, profileSubmissionErrors } from "@/lib/validation/profile-errors";
 import { profileDraftSchema, profileSchema, type ProfileInput } from "@/lib/validation/schemas";
+type EditorAsset = ProfileImageAsset & { original_name?: string };
+
 type ImageSlot = "avatar" | "logo";
 type UploadStatus = { slot: string; message: string; error?: boolean };
 const maxServicePhotos = 8;
@@ -58,7 +60,7 @@ function editableProfile(initial: ProfileInput): ProfileInput {
 
 export function ProfileEditor({ profileId, id, version, initial, categories, assets, underReview, autoOpen, published, approved, allowDraft }: {
   profileId: string; id: string; version: number; initial: ProfileInput; categories: { id: string; name: string; is_active: boolean }[];
-  assets: ProfileImageAsset[]; underReview: boolean; autoOpen: boolean; published: boolean; approved: boolean; allowDraft: boolean;
+  assets: EditorAsset[]; underReview: boolean; autoOpen: boolean; published: boolean; approved: boolean; allowDraft: boolean;
 }) {
  const [baseline, setBaseline] = useState(() => ({ id, data: editableProfile(initial), version }));
  const [data, setData] = useState(baseline.data);
@@ -188,14 +190,14 @@ export function ProfileEditor({ profileId, id, version, initial, categories, ass
      setBusy(false);
    }
  }
- async function uploadImages(slot: string, selected: File[], maxFiles: number, attach: (id: string) => void) {
+ async function uploadFiles(slot: string, selected: File[], maxFiles: number, attach: (id: string) => void, pdf = false) {
    if (busy || maxFiles < 1) return;
    if (selected.length > maxFiles) {
      setUploadStatus({ slot, message: `Você pode adicionar mais ${maxFiles} ${maxFiles === 1 ? "foto" : "fotos"}.`, error: true });
      return;
    }
    setBusy(true);
-   setUploadStatus({ slot, message: "Enviando imagens…" });
+   setUploadStatus({ slot, message: pdf ? "Enviando PDF…" : "Enviando imagens…" });
    try {
      const env = backendPublicEnv();
      if (!env) throw new Error("O armazenamento não está configurado neste ambiente.");
@@ -204,27 +206,31 @@ export function ProfileEditor({ profileId, id, version, initial, categories, ass
      }).storage.from("quarantine");
 
      for (const file of selected) {
-       const fallbackTypes: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+       const fallbackTypes: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", pdf: "application/pdf" };
        const type = !file.type || file.type === "application/octet-stream" || file.type === "image/jpg"
          ? fallbackTypes[file.name.split(".").pop()?.toLowerCase() ?? ""]
          : file.type;
-       if (!imageMimeTypes.some(mime => mime === type)) throw new Error("Escolha uma imagem JPG, PNG ou WebP.");
-       if (!file.size || file.size > imageMaxBytes) throw new Error("Escolha uma imagem de até 5 MB.");
-       const image = file.type === type ? file : new File([file], file.name, { type });
+       if (pdf ? type !== "application/pdf" : !imageMimeTypes.some(mime => mime === type)) {
+         throw new Error(pdf ? "Escolha um arquivo PDF." : "Escolha uma imagem JPG, PNG ou WebP.");
+       }
+       if (!file.size || file.size > (pdf ? 3 * 1024 * 1024 : imageMaxBytes)) {
+         throw new Error(pdf ? "Escolha um PDF de até 3 MB." : "Escolha uma imagem de até 5 MB.");
+       }
+       const upload = file.type === type ? file : new File([file], file.name, { type });
        const reservation = await uploadRequest("/api/uploads", {
          profileId, name: file.name.slice(0, 120), size: file.size, type,
-       }, "Não foi possível preparar o envio da imagem.");
+       }, "Não foi possível preparar o envio do arquivo.");
 
-       const { error: transferError } = await storage.uploadToSignedUrl(reservation.path, reservation.token, image);
-       if (transferError) throw new Error("Não foi possível transferir a imagem. Tente novamente.");
+       const { error: transferError } = await storage.uploadToSignedUrl(reservation.path, reservation.token, upload);
+       if (transferError) throw new Error("Não foi possível transferir o arquivo. Tente novamente.");
        const { asset } = await uploadRequest("/api/uploads/finalizar", { id: reservation.id },
-         "Não foi possível validar a imagem. Tente novamente.");
+         "Não foi possível validar o arquivo. Tente novamente.");
        setFiles(current => [...current, asset]);
        attach(asset.id);
      }
-     setUploadStatus({ slot, message: selected.length === 1 ? "Imagem adicionada." : "Imagens adicionadas." });
+     setUploadStatus({ slot, message: pdf ? "PDF anexado." : selected.length === 1 ? "Imagem adicionada." : "Imagens adicionadas." });
    } catch (error) {
-     setUploadStatus({ slot, error: true, message: error instanceof Error ? error.message : "Falha no envio da imagem." });
+     setUploadStatus({ slot, error: true, message: error instanceof Error ? error.message : "Falha no envio do arquivo." });
    } finally {
      setBusy(false);
    }
@@ -391,7 +397,7 @@ export function ProfileEditor({ profileId, id, version, initial, categories, ass
                      <div className="actions">
                        <ImageUpload label={asset ? "Trocar imagem" : "Adicionar imagem"} status={statusFor(kind)}
                          errorId={fieldErrors[`documents.${kind}`] ? `error-documents.${kind}` : undefined}
-                         onFiles={selected => void uploadImages(kind, selected, 1, id => setProfileImage(kind, id))} />
+                         onFiles={selected => void uploadFiles(kind, selected, 1, id => setProfileImage(kind, id))} />
                        {imageId && <button type="button" className="subtle-button" onClick={() => {
                          setProfileImage(kind);
                          setUploadStatus(null);
@@ -409,6 +415,9 @@ export function ProfileEditor({ profileId, id, version, initial, categories, ass
              {!categories.length && <p className="notice">A administração ainda precisa cadastrar as categorias de serviços.</p>}
              {data.services.map((entry, index) => {
                const path = `services.${index}`;
+               const pdfField = `${path}.presentation_asset_id`;
+               const pdfAsset = files.find(file => file.id === entry.presentation_asset_id);
+               const pdfStatus = statusFor(pdfField);
                return (
                  <div className="service-editor" key={entry.service_id || index}>
                    <div tabIndex={-1} {...bind(path)}>{error(path)}</div>
@@ -441,12 +450,36 @@ export function ProfileEditor({ profileId, id, version, initial, categories, ass
                    {error(`${path}.is_active`)}
                    <ImageUpload label="Adicionar fotos do serviço" multiple disabled={entry.photos.length >= maxServicePhotos}
                      status={statusFor(`service-${index}`)}
-                     onFiles={selected => void uploadImages(`service-${index}`, selected, maxServicePhotos - entry.photos.length,
+                     onFiles={selected => void uploadFiles(`service-${index}`, selected, maxServicePhotos - entry.photos.length,
                        id => appendServicePhoto(index, id))} />
                    {entry.photos.length >= maxServicePhotos && <p className="fine">Limite de 8 fotos atingido.</p>}
                    <div tabIndex={-1} {...bind(`${path}.photos`)}>{error(`${path}.photos`)}</div>
                    <ServicePhotoCarousel photos={entry.photos} assets={files} path={`${path}.photos`} errors={fieldErrors}
                      onChange={photos => service(index, "photos", photos)} />
+                   <div style={{ marginTop: 16 }}>
+                     <label className="field">
+                       Apresentação em PDF (opcional)
+                       <input type="file" accept=".pdf,application/pdf" {...bind(pdfField)} onChange={event => {
+                         const selected = Array.from(event.currentTarget.files ?? []);
+                         event.currentTarget.value = "";
+                         if (selected.length) void uploadFiles(pdfField, selected, 1,
+                           assetId => service(index, "presentation_asset_id", assetId), true);
+                       }} />
+                       <span className="fine">Um PDF de até 3 MB e 50 páginas, sem senha.</span>
+                       {error(pdfField)}
+                     </label>
+                     {pdfStatus && <p className={pdfStatus.error ? "field-error" : "fine"}
+                       role={pdfStatus.error ? "alert" : "status"}>{pdfStatus.message}</p>}
+                     {entry.presentation_asset_id && <div className="actions">
+                       {pdfAsset ? <a href={`/api/arquivos/${pdfAsset.public_key}`} className="button secondary small">
+                         {pdfAsset.original_name || "Baixar PDF anexado"}
+                       </a> : <span>PDF anexado</span>}
+                       <button type="button" className="subtle-button" onClick={() => {
+                         setUploadStatus(null);
+                         service(index, "presentation_asset_id", null);
+                       }}>Remover PDF</button>
+                     </div>}
+                   </div>
                    <div className="actions" style={{ marginTop: 16 }}>
                      <button type="button" className="subtle-button" onClick={() => {
                        setUploadStatus(null);

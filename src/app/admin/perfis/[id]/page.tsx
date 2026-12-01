@@ -16,7 +16,7 @@ export default async function Review({ params }: { params: Promise<{ id: string 
   if (!profile) notFound();
 
   const revisions = () => client.from("provider_revisions")
-    .select("*,provider_service_areas(city,region,country),service_revisions(service_id,title,description,is_active,sort_order,categories(name,slug),service_photos(asset_id,alt_text,sort_order,file_assets(public_key))),provider_documents(kind,asset_id,file_assets(public_key))")
+    .select("*,provider_service_areas(city,region,country),service_revisions(service_id,title,description,is_active,sort_order,presentation_asset_id,presentation:file_assets!service_revisions_presentation_asset_id_fkey(public_key),categories(name,slug),service_photos(asset_id,alt_text,sort_order,file_assets(public_key))),provider_documents(kind,asset_id,file_assets(public_key))")
     .eq("provider_id", id);
   const pending = await revisions().eq("state", "pending_review").maybeSingle();
   const review = pending.data || pending.error

@@ -21,6 +21,7 @@ function serviceChanges(before: Service, after: Service) {
   if (before.category_id !== after.category_id) changes.push("categoria");
   if (before.is_active !== after.is_active) changes.push("visibilidade");
   if (JSON.stringify(before.photos) !== JSON.stringify(after.photos)) changes.push("fotos");
+  if ((before.presentation_asset_id ?? null) !== (after.presentation_asset_id ?? null)) changes.push("apresentação em PDF");
   return changes;
 }
 

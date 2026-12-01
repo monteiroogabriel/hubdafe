@@ -24,11 +24,11 @@ export async function POST(request: Request) {
   const client = await sessionClient();
   const { data: { user } } = await client.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Entre novamente para enviar imagens." }, { status: 401 });
+    return NextResponse.json({ error: "Entre novamente para enviar arquivos." }, { status: 401 });
   }
 
   if (!process.env.SUPABASE_SECRET_KEY) {
-    return NextResponse.json({ error: "O envio de imagens ainda não foi configurado neste ambiente." }, { status: 503 });
+    return NextResponse.json({ error: "O envio de arquivos ainda não foi configurado neste ambiente." }, { status: 503 });
   }
 
   try {
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
 
     if (error) {
       const messages: Record<string, string> = {
-        FORBIDDEN: "Não foi possível acessar seu perfil para enviar a imagem. Reabra Meu perfil e tente novamente.",
+        FORBIDDEN: "Não foi possível acessar seu perfil para enviar o arquivo. Reabra Meu perfil e tente novamente.",
         FILE_LIMIT: "O arquivo ultrapassa o limite de tamanho.",
         QUOTA_EXCEEDED: "Seu perfil atingiu o limite de armazenamento.",
         UPLOAD_RATE_LIMIT: "Você atingiu o limite de envios por hora. Tente mais tarde.",

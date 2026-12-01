@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ServicePresentation } from "@/components/service-presentation";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { publicProfile } from "@/features/providers/queries";
 import { contactLink } from "@/lib/security/contacts";
@@ -73,6 +74,7 @@ export default async function Profile({ params }: Props) {
             {service.photos.map(photo => <img key={photo.key} src={`/api/arquivos/${photo.key}`}
               alt={photo.alt || service.title} loading="lazy" width={400} height={260} />)}
           </div>}
+          {service.presentation_key && <ServicePresentation key={service.presentation_key} fileKey={service.presentation_key} title={service.title} />}
         </article>
       ))}
     </div>

@@ -38,26 +38,34 @@ async function profileSaveError(
     return { error: message, fieldErrors: Object.keys(fieldErrors).length ? fieldErrors : { services: message } };
   }
   if (error.message === "FILE_OWNERSHIP") {
-    const message = "Esta imagem não está mais disponível. Remova-a ou envie o arquivo novamente.";
+    const message = "Este arquivo não está mais disponível. Remova-o ou envie-o novamente.";
     const assetIds = [...new Set([
       ...input.documents.map(image => image.asset_id),
-      ...input.services.flatMap(service => service.photos.map(photo => photo.asset_id)),
+      ...input.services.flatMap(service => [
+        ...service.photos.map(photo => photo.asset_id),
+        ...(service.presentation_asset_id ? [service.presentation_asset_id] : []),
+      ]),
     ])];
-    const { data: assets } = await client.from("file_assets").select("id,provider_profiles!inner(owner_user_id)")
-      .eq("provider_profiles.owner_user_id", user.id).eq("state", "ready").eq("kind", "image").in("id", assetIds);
+    const { data: assets } = await client.from("file_assets").select("id,kind,provider_profiles!inner(owner_user_id)")
+      .eq("provider_profiles.owner_user_id", user.id).eq("state", "ready").in("id", assetIds);
     const fieldErrors: Record<string, string> = {};
     if (assets) {
-      const readyIds = new Set(assets.map(asset => asset.id));
+      const readyIds = new Map(assets.map(asset => [asset.id, asset.kind]));
       input.documents.forEach(image => {
         const field = image.kind === "presentation" ? "documents" : `documents.${image.kind}`;
-        if (!readyIds.has(image.asset_id)) fieldErrors[field] = message;
+        if (readyIds.get(image.asset_id) !== (image.kind === "presentation" ? "pdf" : "image")) fieldErrors[field] = message;
       });
-      input.services.forEach((service, index) => service.photos.forEach((photo, photoIndex) => {
-        if (!readyIds.has(photo.asset_id)) fieldErrors[`services.${index}.photos.${photoIndex}`] = message;
-      }));
+      input.services.forEach((service, index) => {
+        if (service.presentation_asset_id && readyIds.get(service.presentation_asset_id) !== "pdf") {
+          fieldErrors[`services.${index}.presentation_asset_id`] = message;
+        }
+        service.photos.forEach((photo, photoIndex) => {
+          if (readyIds.get(photo.asset_id) !== "image") fieldErrors[`services.${index}.photos.${photoIndex}`] = message;
+        });
+      });
     }
     return {
-      error: "Uma imagem não está mais disponível. Remova a imagem ou envie o arquivo novamente.",
+      error: "Um arquivo não está mais disponível. Remova-o ou envie-o novamente.",
       fieldErrors: Object.keys(fieldErrors).length ? fieldErrors : undefined,
     };
   }

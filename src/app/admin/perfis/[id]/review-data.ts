@@ -14,6 +14,8 @@ type ReviewService = {
   is_active: boolean;
   sort_order: number;
   categories: { name: string; slug: string } | null;
+  presentation_asset_id?: string | null;
+  presentation?: { public_key: string } | null;
   service_photos: ReviewPhoto[];
 };
 
@@ -115,6 +117,9 @@ export function serviceReviewGroups(revision: ReviewRevision): ReviewGroup[] {
       { label: "Descrição", value: service.description },
       { label: "Categoria", value: service.categories?.name ?? "", comparisonKey: service.categories?.slug },
       { label: "Visibilidade", value: service.is_active ? "Ativo" : "Inativo" },
+      { label: "Apresentação em PDF", value: service.presentation_asset_id
+        ? [attachment({ asset_id: service.presentation_asset_id, file_assets: service.presentation ?? null }, "Apresentação em PDF", "pdf")]
+        : [] },
       { label: "Fotos", value: service.service_photos.toSorted((a, b) => a.sort_order - b.sort_order)
         .map(photo => attachment(photo, photo.alt_text, "image")) },
     ],

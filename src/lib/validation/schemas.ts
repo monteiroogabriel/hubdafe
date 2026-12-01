@@ -30,6 +30,7 @@ export const profileSchema = z.object({
   services: z.array(z.object({
     service_id: z.uuid().optional(), title: z.string().trim().min(2).max(120), description: z.string().trim().min(10).max(5000),
     category_id: z.uuid(), is_active: z.boolean().default(true),
+    presentation_asset_id: z.uuid().nullable().optional(),
     photos: z.array(z.object({ asset_id: z.uuid(), alt_text: z.string().max(200) })).max(8),
   })).max(20),
   documents: z.array(z.object({ asset_id: z.uuid(), kind: z.enum(["avatar", "logo", "presentation"]) })).max(3),

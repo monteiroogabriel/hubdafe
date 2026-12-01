@@ -11,6 +11,7 @@ type Service = {
   category_id: string;
   is_active: boolean;
   sort_order: number;
+  presentation_asset_id: string | null;
   service_photos: { asset_id: string; alt_text: string; sort_order: number }[];
 };
 
@@ -43,7 +44,7 @@ export default async function EditProfile({ searchParams }: { searchParams: Prom
 
   const [{ data: categories }, { data: assets }] = await Promise.all([
     client.from("categories").select("id,name,is_active").order("sort_order"),
-    client.from("file_assets").select("id,public_key").eq("provider_id", profile.id).eq("kind", "image").eq("state", "ready"),
+    client.from("file_assets").select("id,public_key,original_name").eq("provider_id", profile.id).eq("state", "ready"),
   ]);
 
   const initial: ProfileInput = {
@@ -65,8 +66,9 @@ export default async function EditProfile({ searchParams }: { searchParams: Prom
     service_areas: (revision.provider_service_areas as ProfileInput["service_areas"])
       .map(({ city, region, country }) => ({ city, region, country })),
     services: (revision.service_revisions as Service[]).toSorted((a, b) => a.sort_order - b.sort_order)
-      .map(({ service_id, title, description, category_id, is_active, service_photos }) => ({
+      .map(({ service_id, title, description, category_id, is_active, presentation_asset_id, service_photos }) => ({
         service_id, title, description, category_id, is_active,
+        presentation_asset_id,
         photos: service_photos.toSorted((a, b) => a.sort_order - b.sort_order)
           .map(({ asset_id, alt_text }) => ({ asset_id, alt_text })),
       })),

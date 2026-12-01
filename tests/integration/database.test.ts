@@ -244,3 +244,55 @@ describe("Online provider service", () => {
   expect((await rpc<{serves_online:boolean}>("get_public_profile",[profile.slug])).serves_online).toBe(false);
  });
 });
+
+describe("Service presentations", () => {
+ it("keeps a PDF private until approval and preserves it when editing a published service", async () => {
+  await db.exec("reset role");
+  const owner = "10000000-0000-4000-8000-000000000022";
+  await db.query("insert into auth.users(id,email,email_confirmed_at) values ($1,'presentation@example.test',now())", [owner]);
+  await identity(owner);
+  const draft = await rpc<string>("start_draft");
+  const { rows: [profile] } = await db.query<{ slug: string }>("select slug from public.provider_profiles where owner_user_id=$1", [owner]);
+  const pdf = await rpc<{ id: string; public_key: string }>("reserve_upload", ["apresentacao.pdf", 1024, "pdf"]);
+  const image = await rpc<{ id: string }>("reserve_upload", ["foto.png", 1024, "image"]);
+  await identity(null, "service_role");
+  await rpc("finalize_upload", [pdf.id, owner, 1024, "application/pdf", "a".repeat(64), true]);
+  await rpc("finalize_upload", [image.id, owner, 1024, "image/webp", "a".repeat(64), true]);
+
+  const withPresentation = (assetId: string | null, serviceId?: string) => ({
+   ...input(category),
+   services: [{ ...input(category).services[0], service_id: serviceId, presentation_asset_id: assetId }],
+  });
+
+  await identity(owner);
+  await expect(rpc("save_revision", [draft, 1, withPresentation(image.id)])).rejects.toThrow("FILE_OWNERSHIP");
+  await rpc("save_revision", [draft, 1, withPresentation(pdf.id)]);
+  await rpc("submit_revision", [draft, true]);
+
+  await identity(null, "service_role");
+  expect(await rpc("resolve_file", [pdf.public_key, null, "aal1"])).toBeNull();
+  expect(await rpc("resolve_file", [pdf.public_key, admin, "aal1"])).toMatchObject({ kind: "pdf" });
+
+  await identity(admin);
+  await rpc("decide_revision", [draft, true, true, "", ""]);
+  await identity(null, "anon");
+  expect(await rpc("get_public_profile", [profile.slug])).toMatchObject({
+   services: [{ presentation_key: pdf.public_key }],
+  });
+
+  await identity(owner);
+  const next = await rpc<string>("start_draft");
+  const { rows: [service] } = await db.query<{ service_id: string; presentation_asset_id: string }>(
+   "select service_id,presentation_asset_id from public.service_revisions where revision_id=$1", [next],
+  );
+  expect(service.presentation_asset_id).toBe(pdf.id);
+  await rpc("save_revision", [next, 1, withPresentation(null, service.service_id)]);
+  await rpc("submit_revision", [next, true]);
+  await identity(null, "service_role");
+  expect(await rpc("resolve_file", [pdf.public_key, null, "aal1"])).toMatchObject({ kind: "pdf" });
+  await identity(admin);
+  await rpc("decide_revision", [next, true, true, "", ""]);
+  await identity(null, "service_role");
+  expect(await rpc("resolve_file", [pdf.public_key, null, "aal1"])).toBeNull();
+ });
+});

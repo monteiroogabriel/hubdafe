@@ -1,12 +1,14 @@
 import 'server-only';
 import { technicalClient } from '@/lib/supabase/server';
 import { mercadoRequest, paymentEnvironment, syncOrder, MercadoPagoError } from './mercado-pago';
-export async function createPix(local: { id: string; order_id: string | null; environment: string; amount: number }, email: string) {
+export async function createPix(local: { id: string; order_id: string | null; environment: string; amount: number }, email: string, deviceId?: string) {
   if (local.order_id) return syncOrder(local.id, await mercadoRequest(`/${encodeURIComponent(local.order_id)}`));
   const amount = Number(local.amount).toFixed(2);
   try {
-    const order = await mercadoRequest('', { method: 'POST', headers: { 'X-Idempotency-Key': local.id }, body: JSON.stringify({
+    const order = await mercadoRequest('', { method: 'POST', headers: { 'X-Idempotency-Key': local.id, ...(deviceId ? { 'X-meli-session-id': deviceId } : {}) }, body: JSON.stringify({
       type: 'online', processing_mode: 'automatic', external_reference: local.id, total_amount: amount,
+      description: 'HUB da Fé — plano anual',
+      items: [{ title: 'Plano anual HUB da Fé', description: 'Um ano de divulgação do perfil profissional', unit_price: amount, quantity: 1, external_code: 'hub-annual-plan' }],
       payer: paymentEnvironment() === 'test' ? { email: 'test_payer@example.com', first_name: 'APRO' } : { email },
       transactions: { payments: [{ amount, payment_method: { id: 'pix', type: 'bank_transfer' } }] },
     }) });
@@ -32,3 +34,7 @@ export function riskRetrySeconds(order:{status_detail?:string|null;updated_at?:s
  return Math.max(0,Math.ceil((Date.parse(order.updated_at)+5*60000-Date.now())/1000));
 }
 export const riskRetryMessage='O Mercado Pago não autorizou esta tentativa. Aguarde alguns minutos antes de tentar novamente. Se persistir, procure o suporte do Mercado Pago.';
+
+export function pixDeviceId(value: unknown): string | undefined {
+  return typeof value === 'string' && /^[a-zA-Z0-9_-]{10,256}$/.test(value) ? value : undefined;
+}

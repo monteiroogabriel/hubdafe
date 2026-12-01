@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { technicalClient } from '@/lib/supabase/server';
 import { sameOrigin } from '@/lib/security/http';
-import { createPix, pixError, riskRetryMessage, riskRetrySeconds } from '@/features/provider-plan/payment';
+import { pixDeviceId, createPix, pixError, riskRetryMessage, riskRetrySeconds } from '@/features/provider-plan/payment';
 import { mercadoRequest, paymentConfigured, paymentEnvironment, syncOrder } from '@/features/provider-plan/mercado-pago';
 export const runtime='nodejs';
 const cookieName='hub_pix_checkout';
@@ -44,7 +44,7 @@ export async function POST(request:Request) {
   const clientHash=createHmac('sha256',process.env.SUPABASE_SECRET_KEY!).update(ip).digest('hex');
   const {data:local,error}=await technicalClient().rpc('reserve_guest_pix',{p_email:email.data,p_token:hash(token),p_client:clientHash,p_environment:paymentEnvironment()});
   if(error) return Response.json({error:error.message.includes('CHECKOUT_EMAIL_LOCKED')?'Já existe um Pix vinculado a outro e-mail neste navegador. Conclua esse pagamento ou aguarde a expiração.':'Aguarde alguns minutos antes de gerar outra cobrança.'},{status:409});
-  const order=local.status==='processed'?local:await createPix(local,email.data);
+  const order=local.status==='processed'?local:await createPix(local,email.data,pixDeviceId(input.deviceId));
   return Response.json({order:publicOrder(order)});
  }catch(error){return Response.json({error:pixError(error)},{status:502});}
 }

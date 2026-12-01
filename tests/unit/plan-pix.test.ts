@@ -42,3 +42,15 @@ it('enforces a short cooldown after the provider reports high risk',async()=>{
  expect(riskRetrySeconds({status_detail:'processing_error',updated_at:now})).toBe(0);
  expect(riskRetrySeconds({status_detail:'high_risk',updated_at:'2020-01-01T00:00:00Z'})).toBe(0);
 });
+it('forwards a validated device identifier and the actual annual plan to antifraud', async()=>{
+ vi.stubEnv('MERCADO_PAGO_ENVIRONMENT','production');vi.stubEnv('MERCADO_PAGO_ACCESS_TOKEN','APP_USR-1234567890123456-private');vi.stubEnv('SUPABASE_SECRET_KEY','server');vi.stubEnv('MERCADO_PAGO_WEBHOOK_SECRET','signature');
+ const fetchMock=vi.fn().mockRejectedValue(new Error('stop-after-request'));vi.stubGlobal('fetch',fetchMock);
+ const {createPix,pixDeviceId}=await import('@/features/provider-plan/payment');
+ const device='device-session-123456789';
+ await expect(createPix({id:'local-id',order_id:null,environment:'production',amount:29.9},'payer@example.test',pixDeviceId(device))).rejects.toThrow('stop-after-request');
+ const [,request]=fetchMock.mock.calls[0];
+ expect(request.headers['X-meli-session-id']).toBe(device);
+ expect(request.headers['X-Idempotency-Key']).toBe('local-id');
+ expect(JSON.parse(request.body)).toMatchObject({payer:{email:'payer@example.test'},items:[{title:'Plano anual HUB da Fé',unit_price:'29.90',quantity:1}]});
+ expect(pixDeviceId('injected\r\nheader')).toBeUndefined();expect(pixDeviceId(123)).toBeUndefined();
+});

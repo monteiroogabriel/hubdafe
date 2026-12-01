@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowRight, Check, CheckCircle2, Copy, QrCode, RefreshCw, ShieldCheck } from 'lucide-react';
+import { PaymentDevice, paymentDeviceId } from './device';
 import { annualPrice } from './plan';
 import { PlanStatusCard } from './status-card';
 import { paymentLabel, planDate, planState, type PlanData, type PlanOrder } from './state';
@@ -14,7 +15,7 @@ export function ProviderCheckout(){
  useEffect(()=>{const abort=new AbortController();readPlan(abort.signal).then(setData).catch(e=>{if(!abort.signal.aborted)setError(e.message);});return()=>abort.abort();},[]);
  const generate=useCallback(async(orderId?:string)=>{
   if(inFlight.current)return;inFlight.current=true;setBusy(true);setError('');setCopied(false);
-  try{const response=await fetch('/api/plano/pix',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderId})});const result=await response.json();if(!response.ok)throw Error(result.error||'Não foi possível gerar o Pix.');
+  try{const response=await fetch('/api/plano/pix',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderId,deviceId:orderId?undefined:await paymentDeviceId()})});const result=await response.json();if(!response.ok)throw Error(result.error||'Não foi possível gerar o Pix.');
    const order=result.order as PlanOrder;setData(previous=>previous?{...previous,order,validUntil:order.valid_until||previous.validUntil}:previous);setData(await readPlan());
   }catch(e){setError(e instanceof Error?e.message:'Tente novamente.');}finally{setBusy(false);inFlight.current=false;}
  },[]);
@@ -22,7 +23,7 @@ export function ProviderCheckout(){
  const pending=!!order&&['action_required','processing'].includes(order.status);
  useEffect(()=>{if(!pending||!order)return;const timer=setInterval(()=>{if(!document.hidden)void generate(order.id);},15000);return()=>clearInterval(timer);},[pending,order,generate]);
  const summary=data?planState(data):null;
- return <>
+ return <><PaymentDevice/>
   <div className="workspace-heading"><h1>Meu plano</h1><p>Sua assinatura, pagamentos e renovação em um só lugar.</p></div>
   {!data?<section className={styles.panel} aria-busy={!error}><p>{error||'Carregando seu plano…'}</p>{error&&<button className="button secondary" onClick={()=>{setError('');void readPlan().then(setData).catch(e=>setError(e.message));}}>Tentar novamente</button>}</section>:<div className={styles.subscriptionLayout}>
    <div><PlanStatusCard data={data}/>

@@ -1,4 +1,4 @@
-import { createPix, pixError, riskRetryMessage, riskRetrySeconds } from '@/features/provider-plan/payment';
+import { pixDeviceId, createPix, pixError, riskRetryMessage, riskRetrySeconds } from '@/features/provider-plan/payment';
 import { sessionClient, technicalClient } from '@/lib/supabase/server';
 import { sameOrigin } from '@/lib/security/http';
 import { mercadoRequest, paymentConfigured, paymentEnvironment, syncOrder } from '@/features/provider-plan/mercado-pago';
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     if (pending?.order_id) return Response.json({ order: await syncOrder(pending.id, await mercadoRequest(`/${encodeURIComponent(pending.order_id)}`)) });
     const { data: local, error: reserveError } = await db.rpc('reserve_pix_order', { p_user: user.id, p_environment: environment });
     if (reserveError || !local) return Response.json({ error: reserveError?.message.includes('PLAN_ACTIVE') ? 'Seu plano já está ativo. A renovação fica disponível nos últimos 30 dias.' : 'Aguarde alguns minutos antes de gerar outra cobrança.' }, { status: 409 });
-    return Response.json({ order: await createPix(local, user.email!) });
+    return Response.json({ order: await createPix(local, user.email!, pixDeviceId(input.deviceId)) });
   } catch (error) {
     return Response.json({ error: pixError(error) }, { status: 502 });
   }

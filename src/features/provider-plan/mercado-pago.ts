@@ -8,7 +8,7 @@ export type PixOrder = {
 };
 export function paymentEnvironment() { return process.env.MERCADO_PAGO_ENVIRONMENT === 'production' ? 'production' : 'test'; }
 export function paymentConfigured() {
-  return ['test', 'production'].includes(process.env.MERCADO_PAGO_ENVIRONMENT || '') && /^(APP_USR|TEST)-/.test(process.env.MERCADO_PAGO_ACCESS_TOKEN || '') && !!process.env.SUPABASE_SECRET_KEY && (paymentEnvironment() === 'test' || !!process.env.MERCADO_PAGO_WEBHOOK_SECRET);
+  return ['test', 'production'].includes(process.env.MERCADO_PAGO_ENVIRONMENT || '') && /^(APP_USR|TEST)-\d{10,}-/.test(process.env.MERCADO_PAGO_ACCESS_TOKEN || '') && !!process.env.SUPABASE_SECRET_KEY && (paymentEnvironment() === 'test' || !!process.env.MERCADO_PAGO_WEBHOOK_SECRET);
 }
 export async function mercadoRequest(path: string, init?: RequestInit): Promise<PixOrder> {
   if (!paymentConfigured()) throw new Error('PIX_NOT_CONFIGURED');

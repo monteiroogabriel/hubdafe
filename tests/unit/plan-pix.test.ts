@@ -20,3 +20,19 @@ it('sends the private token only to the Mercado Pago orders endpoint', async () 
 it('rejects a public key supplied in place of the access token', () => {
  vi.stubEnv('MERCADO_PAGO_ENVIRONMENT','production');vi.stubEnv('MERCADO_PAGO_ACCESS_TOKEN','APP_USR-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');vi.stubEnv('SUPABASE_SECRET_KEY','server');vi.stubEnv('MERCADO_PAGO_WEBHOOK_SECRET','signature');expect(paymentConfigured()).toBe(false);
 });
+
+it('releases a definitively rejected Pix attempt for a safe retry', async () => {
+ vi.stubEnv('MERCADO_PAGO_ENVIRONMENT','production');vi.stubEnv('MERCADO_PAGO_ACCESS_TOKEN','APP_USR-1234567890123456-private');vi.stubEnv('SUPABASE_SECRET_KEY','server');vi.stubEnv('MERCADO_PAGO_WEBHOOK_SECRET','signature');
+ const update=vi.fn();const eq=vi.fn();const is=vi.fn().mockResolvedValue({error:null});update.mockReturnValue({eq});eq.mockReturnValue({eq,is});
+ const {technicalClient}=await import('@/lib/supabase/server');vi.mocked(technicalClient).mockReturnValue({from:()=>({update})} as unknown as ReturnType<typeof technicalClient>);
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:false,status:402,headers:new Headers(),json:async()=>({errors:[{code:'failed',details:['PAYtest: processing_error']}]})}));
+ const {createPix}=await import('@/features/provider-plan/payment');
+ await expect(createPix({id:'local',order_id:null,environment:'production',amount:29.90},'owner@example.test')).rejects.toThrow('PIX_PROVIDER_ERROR');
+ expect(update).toHaveBeenCalledWith({status:'failed',status_detail:'processing_error'});
+});
+it('preserves the idempotency reservation on a network timeout', async()=>{
+ vi.stubEnv('MERCADO_PAGO_ENVIRONMENT','production');vi.stubEnv('MERCADO_PAGO_ACCESS_TOKEN','APP_USR-1234567890123456-private');vi.stubEnv('SUPABASE_SECRET_KEY','server');vi.stubEnv('MERCADO_PAGO_WEBHOOK_SECRET','signature');
+ const from=vi.fn();const {technicalClient}=await import('@/lib/supabase/server');vi.mocked(technicalClient).mockReturnValue({from} as unknown as ReturnType<typeof technicalClient>);
+ vi.stubGlobal('fetch',vi.fn().mockRejectedValue(new Error('timeout')));const {createPix}=await import('@/features/provider-plan/payment');
+ await expect(createPix({id:'same-key',order_id:null,environment:'production',amount:29.90},'owner@example.test')).rejects.toThrow('timeout');expect(from).not.toHaveBeenCalled();
+});

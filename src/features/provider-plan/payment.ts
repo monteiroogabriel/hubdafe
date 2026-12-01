@@ -1,0 +1,27 @@
+import 'server-only';
+import { technicalClient } from '@/lib/supabase/server';
+import { mercadoRequest, paymentEnvironment, syncOrder, MercadoPagoError } from './mercado-pago';
+export async function createPix(local: { id: string; order_id: string | null; environment: string; amount: number }, email: string) {
+  if (local.order_id) return syncOrder(local.id, await mercadoRequest(`/${encodeURIComponent(local.order_id)}`));
+  const amount = Number(local.amount).toFixed(2);
+  try {
+    const order = await mercadoRequest('', { method: 'POST', headers: { 'X-Idempotency-Key': local.id }, body: JSON.stringify({
+      type: 'online', processing_mode: 'automatic', external_reference: local.id, total_amount: amount,
+      payer: paymentEnvironment() === 'test' ? { email: 'test_payer@example.com', first_name: 'APRO' } : { email },
+      transactions: { payments: [{ amount, payment_method: { id: 'pix', type: 'bank_transfer' } }] },
+    }) });
+    return await syncOrder(local.id, order);
+  } catch (error) {
+    // A definitive provider rejection is safe to retry with a NEW reservation.
+    // Timeouts/5xx retain the original idempotency key for safe recovery.
+    if (error instanceof MercadoPagoError && [400, 402, 422].includes(error.status)) {
+      await technicalClient().from('plan_pix_orders').update({ status: 'failed', status_detail: error.code }).eq('id', local.id).eq('status', 'creating').is('order_id', null);
+    }
+    throw error;
+  }
+}
+export function pixError(error: unknown) {
+  return error instanceof MercadoPagoError && error.status === 402
+    ? 'O Mercado Pago não conseguiu gerar o Pix. Tente novamente em alguns minutos. Nenhum pagamento foi realizado.'
+    : 'Não foi possível gerar ou consultar o Pix agora. Tente novamente em alguns minutos.';
+}

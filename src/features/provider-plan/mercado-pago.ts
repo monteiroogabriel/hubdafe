@@ -10,6 +10,9 @@ export function paymentEnvironment() { return process.env.MERCADO_PAGO_ENVIRONME
 export function paymentConfigured() {
   return ['test', 'production'].includes(process.env.MERCADO_PAGO_ENVIRONMENT || '') && /^(APP_USR|TEST)-\d{10,}-/.test(process.env.MERCADO_PAGO_ACCESS_TOKEN || '') && !!process.env.SUPABASE_SECRET_KEY && (paymentEnvironment() === 'test' || !!process.env.MERCADO_PAGO_WEBHOOK_SECRET);
 }
+export class MercadoPagoError extends Error {
+  constructor(public status: number, public code: string) { super('PIX_PROVIDER_ERROR'); }
+}
 export async function mercadoRequest(path: string, init?: RequestInit): Promise<PixOrder> {
   if (!paymentConfigured()) throw new Error('PIX_NOT_CONFIGURED');
   const response = await fetch(`https://api.mercadopago.com/v1/orders${path}`, {
@@ -18,8 +21,11 @@ export async function mercadoRequest(path: string, init?: RequestInit): Promise<
   });
   if (!response.ok) {
     // Never log provider payloads or credentials.
-    console.error('Mercado Pago request failed', response.status);
-    throw new Error('PIX_PROVIDER_ERROR');
+    const payload = await response.json().catch(() => ({}));
+    const detail = payload.errors?.[0]?.details?.[0];
+    const code = typeof detail === 'string' ? detail.split(':').at(-1)?.trim() || 'unknown' : String(payload.errors?.[0]?.code || 'unknown');
+    console.error('Mercado Pago request failed', { status: response.status, code, requestId: response.headers.get('x-request-id') });
+    throw new MercadoPagoError(response.status, code);
   }
   return response.json();
 }

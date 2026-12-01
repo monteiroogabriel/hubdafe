@@ -1,3 +1,5 @@
+import { PlanBanner } from '@/features/provider-plan/banner';
+import { providerPlanPreviewEnabled } from '@/lib/env';
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, ArrowUpRight, Globe2, UserRound } from "lucide-react";
@@ -36,6 +38,7 @@ export default async function Dashboard() {
         <h1>Meu painel</h1>
         <p>Acompanhe seu perfil e sua publicação.</p>
       </div>
+      {providerPlanPreviewEnabled() && <PlanBanner />}
       <div className="dashboard-overview">
         <section className={`dashboard-tile dashboard-profile ${styles.profile}`} data-status={profile?.status}>
           <div className="tile-top">

@@ -1,5 +1,4 @@
 import { Workspace } from "@/components/layout/workspace";
-import { PlanBanner } from "@/features/provider-plan/banner";
 import { providerPlanPreviewEnabled } from "@/lib/env";
 import { requireUser } from "@/lib/security/auth";
 
@@ -15,7 +14,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <Workspace canProvide={canProvide} canAdmin={canAdmin === true} showPlanPreview={showPlanPreview}>
-      {showPlanPreview && <PlanBanner createdAt={user.created_at} />}{children}
+      {children}
     </Workspace>
   );
 }

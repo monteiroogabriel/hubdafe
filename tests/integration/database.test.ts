@@ -321,3 +321,29 @@ describe('Annual Pix entitlements',()=>{
   expect(state.rows[0].status).toBe('refunded');
  });
 });
+
+describe('Pay before registration',()=>{
+ const hash='a'.repeat(64),clientHash='b'.repeat(64);let purchase:string;
+ it('reserves an anonymous checkout once and locks its email',async()=>{
+  await db.exec('reset role');
+  const o=await rpc<{id:string}>('reserve_guest_pix',['owner@example.test',hash,clientHash,'production']);purchase=o.id;
+  expect((await rpc<{id:string}>('reserve_guest_pix',['owner@example.test',hash,clientHash,'production'])).id).toBe(purchase);
+  await expect(rpc('reserve_guest_pix',['other@example.test',hash,clientHash,'production'])).rejects.toThrow(/CHECKOUT_EMAIL_LOCKED/);
+ });
+ it('does not expose guest orders or allow anonymous reservation through public RPC',async()=>{
+  await identity(null,'anon');await expect(rpc('reserve_guest_pix',['owner@example.test',hash,clientHash,'production'])).rejects.toThrow(/permission denied/);
+  await expect(db.query('select * from public.plan_pix_orders')).rejects.toThrow(/permission denied/);
+ });
+ it('only a confirmed owner of the checkout email can attach the annual payment',async()=>{
+  await db.exec('reset role');
+  await rpc('record_pix_status',[purchase,'processed','accredited','2026-12-01T14:00:00Z',null,null,'ORDguest']);
+  const owner='10000000-0000-4000-8000-000000000090',stranger='10000000-0000-4000-8000-000000000091';
+  await db.query("insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values ($1,'owner@example.test',null,'{}'),($2,'stranger@example.test',now(),'{}')",[owner,stranger]);
+  await identity(stranger);expect(await rpc('claim_paid_plan')).toBe(0);
+  await identity(owner);await expect(rpc('claim_paid_plan')).rejects.toThrow(/CONFIRM_EMAIL|ACCOUNT_DISABLED/);
+  await db.exec('reset role');await db.query('update auth.users set email_confirmed_at=now() where id=$1',[owner]);
+  await identity(owner);expect(await rpc('claim_paid_plan')).toBe(1);expect(await rpc('claim_paid_plan')).toBe(0);
+  const {rows}=await db.query<{user_id:string;guest_token_hash:string|null}>('select user_id,guest_token_hash from public.plan_pix_orders where id=$1',[purchase]);
+  expect(rows[0].user_id).toBe(owner);expect(rows[0].guest_token_hash).toBeNull();
+ });
+});

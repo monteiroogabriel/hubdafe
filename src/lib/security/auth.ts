@@ -10,6 +10,8 @@ export const requireUser = cache(async function requireUser() {
   if (!user) redirect("/entrar");
   const { data: enabled } = await client.rpc("account_enabled");
   if (!enabled) redirect("/entrar?notice=blocked");
+  const {error:planError} = await client.rpc('claim_paid_plan');
+  if (planError) console.error('[plan] Unable to attach paid checkout', {code:planError.code});
   return { client, user };
 });
 export async function requireAdmin() {

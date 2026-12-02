@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { grantAdministrator } from "@/features/moderation/actions";
+import styles from "./administrators.module.css";
 
 const notices: Record<string, string> = {
   granted: "Acesso concedido. A pessoa já pode entrar na administração; configurar autenticador em Minha conta é opcional.",
@@ -34,7 +35,7 @@ export function GrantForm() {
         <input name="confirm" type="checkbox" required />
         Confirmo esta alteração de acesso administrativo.
       </label>
-      <div className="actions">
+      <div className={`actions ${styles.accessActions}`}>
         <button className="primary" name="intent" value="grant" disabled={pending}>Conceder acesso administrativo</button>
         <button className="button danger" name="intent" value="remove" disabled={pending}>Remover acesso admin</button>
       </div>

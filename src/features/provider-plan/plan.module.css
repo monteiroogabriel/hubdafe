@@ -83,31 +83,40 @@
 }
 
 .banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 22px;
-  padding: 10px 14px;
-  border: 1px solid #dfcfac;
-  border-radius: 12px;
-  background: #fcf6e8;
-}
-
-.banner > span {
-  background: #f3ead4;
-}
-
-.bannerCopy {
   display: grid;
-  flex: 1;
-  min-width: 112px;
-  line-height: 1.3;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  margin-bottom: 22px;
+  padding: 12px 14px;
+  border: 1px solid #efd5cf;
+  border-left: 3px solid #bf594d;
+  border-radius: 14px;
+  background: #fff6f3;
+  color: #9b352c;
+  line-height: 1.35;
 }
 
-.bannerCopy > span {
-  color: #695226;
-  font-size: .83rem;
+.bannerTitle,
+.banner a {
+  font-size: .82rem;
+  font-weight: 650;
+}
+
+.banner a {
+  color: inherit;
+  white-space: nowrap;
+}
+
+.bannerTime {
+  grid-column: 2 / -1;
+  font-size: .96rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.bannerTimeUnit {
+  white-space: nowrap;
 }
 
 .planGrid {
@@ -213,17 +222,12 @@
 .option > a { margin-top:auto; width:100%; justify-content:center; }
 .optionTag { position:absolute; top:24px; right:24px; font-size:.74rem; font-weight:700; border-radius:30px; background:#edf2ed; padding:5px 12px; }
 .pricingFootnote { text-align:center; font-size:.85rem; color:var(--muted); margin:24px auto 0; max-width:600px; }
-.banner { flex-wrap:nowrap; color:#9b352c; background:#fff6f3; border:1px solid #efd5cf; border-left:3px solid #bf594d; padding:14px 16px; border-radius:14px; gap:12px; font-size:.88rem; }
-.banner svg { flex:none; }
-.banner strong { flex:1; font-weight:650; }
-.banner a { color:inherit; font-size:.8rem; font-weight:650; white-space:nowrap; }
 .guestCheckout { width:min(580px,100%); margin:0 auto; }
 .checkoutSteps { display:flex; gap:12px; flex-wrap:wrap; font-size:.8rem; color:var(--muted); margin:16px 0 24px; }
 .checkoutSteps span { border-radius:30px; background:var(--surface-muted); padding:6px 12px; }
 .checkoutImage { display:block; margin:20px auto; width:220px; max-width:100%; height:auto; }
 .checkoutError { padding:12px 14px; border-radius:12px; background:#fff4f1; color:#9b352c; margin:16px 0; }
 @media(min-width:660px) { .options { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:400px) { .banner { flex-wrap:wrap; }.banner a { margin-left:30px; } }
 .guestCheckout h1 { font-size:clamp(1.7rem,5vw,2.1rem); line-height:1.16; letter-spacing:-.04em; margin:16px 0; }
 .guestCheckout .panel > .button { width:100%; justify-content:center; }
 .guestCheckout form > .button { width:100%; justify-content:center; }

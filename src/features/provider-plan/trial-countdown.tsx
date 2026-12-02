@@ -1,16 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import styles from './plan.module.css';
 
 const minute = 60_000;
-const ended = 'Seu período de teste terminou';
-const list = new Intl.ListFormat('pt-BR');
+const list = new Intl.ListFormat('pt-BR', { type: 'unit', style: 'short' });
 
-function countdownLabel(remaining: number) {
-  if (!(remaining > 0)) return ended;
+function countdownParts(remaining: number) {
+  if (!(remaining > 0)) return ['Período encerrado'];
 
   const totalMinutes = Math.floor(remaining / minute);
-  if (totalMinutes === 0) return 'Resta menos de 1 minuto de teste';
+  if (totalMinutes === 0) return ['Menos de 1 minuto'];
 
   const days = Math.floor(totalMinutes / 1440);
   const hours = Math.floor(totalMinutes / 60) % 24;
@@ -21,13 +21,12 @@ function countdownLabel(remaining: number) {
   if (hours) parts.push(`${hours} ${hours === 1 ? 'hora' : 'horas'}`);
   if (minutes) parts.push(`${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`);
 
-  const singular = totalMinutes === 1 || totalMinutes === 60 || totalMinutes === 1440;
-  return `${singular ? 'Resta' : 'Restam'} ${list.format(parts)} de teste`;
+  return parts;
 }
 
 export function TrialCountdown({ endsAt, serverNow }: { endsAt: string; serverNow: number }) {
   const expiresAt = Date.parse(endsAt);
-  const [label, setLabel] = useState(() => countdownLabel(expiresAt - serverNow));
+  const [parts, setParts] = useState(() => countdownParts(expiresAt - serverNow));
 
   useEffect(() => {
     let timer: number;
@@ -35,7 +34,7 @@ export function TrialCountdown({ endsAt, serverNow }: { endsAt: string; serverNo
     function update() {
       window.clearTimeout(timer);
       const remaining = expiresAt - Date.now();
-      setLabel(countdownLabel(remaining));
+      setParts(countdownParts(remaining));
       if (remaining > 0) {
         timer = window.setTimeout(update, remaining < minute ? remaining : remaining % minute + 1);
       }
@@ -49,5 +48,11 @@ export function TrialCountdown({ endsAt, serverNow }: { endsAt: string; serverNo
     };
   }, [expiresAt]);
 
-  return <strong>{label}</strong>;
+  return <strong className={styles.bannerTime}>
+    {list.formatToParts(parts).map((part, index) =>
+      part.type === 'element'
+        ? <span className={styles.bannerTimeUnit} key={index}>{part.value}</span>
+        : part.value,
+    )}
+  </strong>;
 }

@@ -14,7 +14,8 @@ export async function PlanBanner() {
   const endsAt = trialEndsAt(user.created_at);
   return <aside className={styles.banner} aria-label="Período de teste">
     <Clock3 size={18} aria-hidden="true"/>
+    <span className={styles.bannerTitle}>Teste grátis</span>
+    <Link href={providerPlanPath}>Meu plano <span aria-hidden="true">→</span></Link>
     <TrialCountdown key={endsAt} endsAt={endsAt} serverNow={now}/>
-    <Link href={providerPlanPath}>Ver meu plano →</Link>
   </aside>;
 }

@@ -2,10 +2,12 @@ import { requireAdmin } from "@/lib/security/auth";
 import { GrantForm } from "./grant-form";
 import { ChevronDown, ShieldCheck } from "lucide-react";
 import styles from "./administrators.module.css";
+import { technicalClient } from "@/lib/supabase/server";
 
 type Administrator = {
   user_id: string;
   display_name: string;
+  email: string | null;
   account_active: boolean;
   granted_at: string;
 };
@@ -14,7 +16,12 @@ export default async function Administrators() {
   const { client } = await requireAdmin();
   const { data, error } = await client.rpc("list_administrators");
   if (error) throw new Error("ADMINISTRATOR_LIST_UNAVAILABLE");
-  const administrators = (data ?? []) as Administrator[];
+  const rows = (data ?? []) as Omit<Administrator, "email">[];
+  const adminClient = technicalClient();
+  const administrators: Administrator[] = await Promise.all(rows.map(async (administrator) => {
+    const { data: account } = await adminClient.auth.admin.getUserById(administrator.user_id);
+    return { ...administrator, email: account.user?.email ?? null };
+  }));
 
   return <div className="editor">
     <h1>Administradores</h1>
@@ -32,6 +39,7 @@ export default async function Administrators() {
             <span className={styles.avatar} aria-hidden="true">{administrator.display_name.trim().charAt(0).toLocaleUpperCase() || "A"}</span>
             <span className={styles.identity}>
               <strong>{administrator.display_name.trim() || "Administrador sem nome"}</strong>
+              <span>{administrator.email || "E-mail indisponível"}</span>
               <span>Acesso desde {new Date(administrator.granted_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</span>
             </span>
             <span className={administrator.account_active ? styles.active : styles.inactive}>

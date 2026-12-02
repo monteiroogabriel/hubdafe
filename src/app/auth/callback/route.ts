@@ -5,10 +5,11 @@ import { publicClient, sessionClient } from "@/lib/supabase/server";
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const tokenHash = searchParams.get("token_hash");
-  if (tokenHash && searchParams.get("type") === "email") {
+  const tokenType = searchParams.get("type");
+  if (tokenHash && (tokenType === "email" || tokenType === "email_change")) {
     // Confirm the address without putting the recipient's session in a browser cookie.
-    const { error } = await publicClient().auth.verifyOtp({ token_hash: tokenHash, type: "email" });
-    const notice = error ? "confirmation-link-error" : "email-confirmed";
+    const { error } = await publicClient().auth.verifyOtp({ token_hash: tokenHash, type: tokenType });
+    const notice = error ? "confirmation-link-error" : tokenType === "email_change" ? "email-updated" : "email-confirmed";
     return NextResponse.redirect(new URL(`/entrar?notice=${notice}`, appUrl()), {
       headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
     });
@@ -19,7 +20,9 @@ export async function GET(request: Request) {
     const client = await sessionClient();
     const { error } = await client.auth.exchangeCodeForSession(code);
     if (!error) {
-      const destination = searchParams.get("next") === "/dashboard/seguranca" ? "/dashboard/seguranca" : "/dashboard";
+      const destination = searchParams.get("next") === "/dashboard/seguranca?notice=email-updated"
+        ? "/dashboard/seguranca?notice=email-updated"
+        : searchParams.get("next") === "/dashboard/seguranca" ? "/dashboard/seguranca" : "/dashboard";
       return NextResponse.redirect(new URL(destination, appUrl()));
     }
   }

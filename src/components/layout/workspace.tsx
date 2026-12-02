@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, CalendarDays, FolderOpen, LayoutGrid, LogOut, ShieldCheck, Tags, UserCog, UserRound, Users } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarDays, FolderOpen, LayoutGrid, LogOut, ShieldCheck, Tags, UserCog, UserRound, Users } from "lucide-react";
 import { providerPlanPath } from "@/features/provider-plan/plan";
 import { Brand } from "./brand";
 import { ReviewNotification } from "./review-notification";
@@ -36,8 +36,16 @@ export function Workspace({ children, admin = false, canAdmin = false, canProvid
       <header className="workspace-header">
         <Brand href="/dashboard" />
         <div className="workspace-header-actions">
-          {admin ? <Link className="workspace-switch" href={canProvide ? "/dashboard" : "/dashboard/seguranca"}>Área da conta <ArrowUpRight size={16} /></Link> :
-            canAdmin && <Link className="workspace-switch" href="/admin">Administração <ArrowUpRight size={16} /></Link>}
+          {admin ? <Link className="workspace-switch workspace-account-link" href={canProvide ? "/dashboard" : "/dashboard/seguranca"} aria-label="Voltar à área da conta">
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span className="workspace-account-full">Área da conta</span>
+            <span className="workspace-account-short">Conta</span>
+          </Link> :
+            canAdmin && <Link className="workspace-switch workspace-account-link" href="/admin" aria-label="Abrir administração">
+              <span className="workspace-account-full">Administração</span>
+              <span className="workspace-account-short">Admin</span>
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>}
           {(admin || canAdmin) && <ReviewNotification />}
           <form action="/auth/operacao" method="post">
             <input type="hidden" name="mode" value="logout" />

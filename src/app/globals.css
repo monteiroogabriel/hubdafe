@@ -82,7 +82,7 @@
   .home-intro { padding: 64px 0; }
   .home-intro-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: stretch; gap: clamp(24px, 6vw, 88px); }
   .home-intro h1 { font-size: clamp(3.25rem, 6.3vw, 5.25rem); }
-  .home-community { align-items: flex-start; justify-content: space-between; flex-direction: column; gap: 36px; padding: clamp(22px, 4vw, 42px); border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .home-community { align-self: start; align-items: flex-start; flex-direction: column; gap: 24px; padding: clamp(22px, 4vw, 42px); border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
   .home-community-mark .brand-mark { max-width: none; max-height: none; }
   .home-community h2 { font-size: clamp(1.65rem, 3vw, 2.65rem); max-width: 15ch; margin-bottom: 12px; }
   .home-community p { color: var(--muted); font-size: .95rem; }

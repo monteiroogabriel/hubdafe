@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "skills": {
+    "application-security-testing": {
+      "source": "usestrix/strix",
+      "commit": "e458d8a76152c34f35965326cf484f7803be923f",
+      "sourceType": "github",
+      "skillPath": "skills/application-security-testing/SKILL.md",
+      "computedHash": "28c343b8c5cf3dd8daf7dda199d387761132b80f47648eb8aeb08502e158c446"
+    },
+    "find-skills": {
+      "source": "vercel-labs/skills",
+      "commit": "e097e34892e30a76539f93a228a84a321321c2f7",
+      "sourceType": "github",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f"
+    }
+  }
+}

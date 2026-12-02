@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { PhoneInput } from "@/components/phone-input";
+import { getSignupErrorMessage } from "@/lib/auth/signup-errors";
 export function AuthForm({mode,configured}:{mode:'login'|'signup'|'recover';configured:boolean}){
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
@@ -13,8 +14,7 @@ export function AuthForm({mode,configured}:{mode:'login'|'signup'|'recover';conf
  const response=await fetch('/auth/operacao',{method:'POST',headers:{Accept:'application/json'},body:new FormData(form)});
  const result=await response.json();
  if(!response.ok){
- const messages:Record<string,string>={phone:'Confira o país e informe um telefone válido, incluindo o código de área quando necessário.',email:'Informe um e-mail válido.',password:'Use uma senha de pelo menos 8 caracteres.',rate_limit:'Muitas tentativas em pouco tempo. Aguarde alguns minutos antes de tentar novamente.',service:'Não foi possível criar a conta no momento. Tente novamente mais tarde.'};
- setError(messages[result.error]||(mode==='login'?'Não foi possível entrar. Confira o e-mail e a senha e confirme seu e-mail de cadastro.':'Não foi possível concluir o cadastro. Confira os dados ou tente entrar se já possui uma conta.'));
+ setError(mode==='login'?'Não foi possível entrar. Confira o e-mail e a senha e confirme seu e-mail de cadastro.':getSignupErrorMessage(result.error));
  setBusy(false);return;
  }
  window.location.assign(result.next);

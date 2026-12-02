@@ -5,7 +5,8 @@ import { appUrl, backendConfigured } from "@/lib/env";
 import { sameOrigin } from "@/lib/security/http";
 import { getCountries, parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/max";
 export async function POST(request:Request){
- if(!sameOrigin(request)||!backendConfigured())return NextResponse.json({error:'Operação indisponível.'},{status:403});
+ if(!backendConfigured())return NextResponse.json({error:'service'},{status:503});
+ if(!sameOrigin(request))return NextResponse.json({error:'origin'},{status:403});
  const form=await request.formData();const mode=String(form.get('mode'));const go=(path:string)=>{
  const target=new URL(path,appUrl());
  if(request.headers.get('accept')?.includes('application/json')) {
@@ -35,7 +36,15 @@ export async function POST(request:Request){
  const {error}=await client.auth.signUp({email:email.data,password:password.data,options:{data:{account_type:'provider',name:name.data,phone:parsedPhone.number},emailRedirectTo:new URL('/auth/callback',appUrl()).href}});
  if(error){
  console.error('[auth] signup failed',{code:error.code,status:error.status});
- const notice=error.code==='email_address_invalid'?'email':error.status===429?'rate_limit':error.code==='weak_password'?'password':error.code==='unexpected_failure'?'service':'error';
+ const notice=error.code==='email_address_invalid'?'email'
+  :error.status===429||error.code==='over_request_rate_limit'||error.code==='over_email_send_rate_limit'?'rate_limit'
+  :error.code==='weak_password'?'password'
+  :error.code==='user_already_exists'||error.code==='email_exists'||error.code==='phone_exists'?'account_exists'
+  :error.code==='email_address_not_authorized'?'email_delivery'
+  :error.code==='signup_disabled'||error.code==='email_provider_disabled'?'signup_disabled'
+  :error.code==='validation_failed'?'invalid'
+  :error.code==='unexpected_failure'||error.code==='hook_timeout'||error.code==='hook_timeout_after_retry'?'service'
+  :'error';
  return go('/cadastro?notice='+notice);
  }
  return go('/confirmar-email');

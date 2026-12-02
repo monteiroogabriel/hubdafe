@@ -14,6 +14,10 @@ const notices: Record<string, string> = {
   resend_limited: "Aguarde um pouco antes de reenviar outro link.",
   resend_error: "Não foi possível reenviar o link. Tente novamente.",
   resend_unavailable: "O reenvio não está disponível para esta conta. Verifique se o e-mail já foi confirmado.",
+  removed: "Acesso administrativo removido.",
+  not_administrator: "Esta conta não possui acesso administrativo.",
+  self_removal: "Você não pode remover seu próprio acesso administrativo.",
+  last_administrator: "Não é possível remover o último administrador do sistema.",
 };
 
 export function GrantForm() {
@@ -28,9 +32,12 @@ export function GrantForm() {
       </label>
       <label className="check">
         <input name="confirm" type="checkbox" required />
-        Confirmo que esta pessoa pode administrar o HUB da Fé.
+        Confirmo esta alteração de acesso administrativo.
       </label>
-      <button className="primary" disabled={pending}>Conceder acesso administrativo</button>
+      <div className="actions">
+        <button className="primary" name="intent" value="grant" disabled={pending}>Conceder acesso administrativo</button>
+        <button className="button danger" name="intent" value="remove" disabled={pending}>Remover acesso admin</button>
+      </div>
     </form>
     {message && <p className="notice" role="status" style={{ marginTop: 16 }}>{message}</p>}
     {canResend && <form action={action}>

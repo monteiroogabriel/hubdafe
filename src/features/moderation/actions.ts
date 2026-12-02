@@ -127,10 +127,24 @@ export async function grantAdministrator(
   }
   if (form.get("confirm") !== "on") return { notice: "invalid", email };
 
+  if (form.get("intent") === "remove") {
+    const { data, error } = await client.rpc("revoke_administrator", { p_email: email });
+    const outcomes = ["removed", "not_administrator", "unavailable", "self_removal", "last_administrator"];
+    const notice = !error && typeof data === "string" && outcomes.includes(data) ? data : "error";
+    if (notice === "removed") {
+      revalidatePath("/admin/administradores");
+      revalidatePath("/admin/auditoria");
+    }
+    return { notice, email };
+  }
+
   const { data, error } = await client.rpc("grant_administrator", { p_email: email });
   const outcomes = ["granted", "already_administrator", "unavailable", "confirmation_required"];
   const notice = !error && typeof data === "string" && outcomes.includes(data) ? data : "error";
-  if (notice === "granted") revalidatePath("/admin/auditoria");
+  if (notice === "granted") {
+    revalidatePath("/admin/administradores");
+    revalidatePath("/admin/auditoria");
+  }
   return { notice, email };
 }
 

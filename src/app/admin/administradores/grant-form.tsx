@@ -35,7 +35,7 @@ export function GrantForm() {
         <input name="confirm" type="checkbox" required />
         Confirmo esta alteração de acesso administrativo.
       </label>
-      <div className={`actions ${styles.accessActions}`}>
+      <div className={styles.accessActions}>
         <button className="primary" name="intent" value="grant" disabled={pending}>Conceder acesso administrativo</button>
         <button className="button danger" name="intent" value="remove" disabled={pending}>Remover acesso admin</button>
       </div>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/security/auth";
+import styles from "./audit.module.css";
 
 const pageSize = 30;
 const actionGroups = [
@@ -98,7 +99,7 @@ export default async function Audit({ searchParams }: {
   return <>
     <h1>Auditoria</h1>
     <p>Histórico das principais ações feitas por administradores e prestadores.</p>
-    <nav className="pagination" aria-label="Filtrar histórico">
+    <nav className={styles.filters} aria-label="Filtrar histórico">
       {actionGroups.map(group => <Link
         key={group.value}
         href={`?tipo=${group.value}`}
@@ -111,20 +112,20 @@ export default async function Audit({ searchParams }: {
       const metadata = (log.metadata && typeof log.metadata === "object" ? log.metadata : {}) as Record<string, unknown>;
       const actor = log.actor_name?.trim() || log.actor_email?.trim() || log.actor_user_id || "Rotina do sistema";
       const details = Object.entries(metadata).filter(([, value]) => value !== null && value !== "");
-      return <article className="card" key={log.id} style={{ marginBottom: 12 }}>
+      return <article className={`card ${styles.entry}`} key={log.id}>
         <strong>{actionLabels[log.action] ?? log.action.replaceAll("_", " ")}</strong>
         <p className="fine">{new Date(log.created_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} · Por: {actor}</p>
         {typeof metadata.provider_name === "string" && <p>Perfil: <Link href={`/admin/perfis/${log.entity_id}`}>{metadata.provider_name}</Link></p>}
-        {log.entity_id && <details className="fine"><summary>Referência técnica</summary><code style={{ overflowWrap: "anywhere" }}>{log.entity_id}</code></details>}
-        {details.length > 0 && <dl className="form-grid">
+        {log.entity_id && <details className="fine"><summary>Referência técnica</summary><code>{log.entity_id}</code></details>}
+        {details.length > 0 && <dl className={styles.metadata}>
           {details.map(([key, value]) => <div key={key}>
             <dt className="fine">{metadataLabel(key)}</dt>
-            <dd style={{ overflowWrap: "anywhere" }}>{displayValue(value)}</dd>
+            <dd>{displayValue(value)}</dd>
           </div>)}
         </dl>}
       </article>;
     })}
-    <nav className="pagination" aria-label="Páginas do histórico">
+    <nav className={`pagination ${styles.pages}`} aria-label="Páginas do histórico">
       {page > 1 && <Link href={`?tipo=${selectedGroup}&pagina=${page - 1}`}>Anterior</Link>}
       {page * pageSize < total && <Link href={`?tipo=${selectedGroup}&pagina=${page + 1}`}>Próxima</Link>}
       <span className="fine">Página {page} · {total} registros</span>

@@ -1,0 +1,26 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 20px 16px;
+}
+
+.filters a {
+  min-width: 0;
+  padding-inline: 14px;
+}
+
+.entry {
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+
+.metadata {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 8px 16px;
+  margin-block: 12px 0;
+}
+
+.metadata dd { margin: 0; }
+.pages { flex-wrap: wrap; }

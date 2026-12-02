@@ -251,3 +251,11 @@ body:has(dialog[open]) { overflow:hidden; }
 .service-switch[aria-checked=true]{background:var(--navy);border-color:var(--navy)}
 .service-switch[aria-checked=true]>span{transform:translateX(18px)}
 @media(prefers-reduced-motion:reduce){.service-switch>span{transition:none}}
+
+@media (display-mode: standalone) {
+  :root,
+  :root body,
+  :root :is(button, a, input, textarea, select, summary) {
+    touch-action: pan-x pan-y;
+  }
+}

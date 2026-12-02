@@ -17,9 +17,27 @@ O projeto Supabase hospedado já existe. As migrações anteriores foram aplicad
 
 ## Gate de publicação
 
-Executar `node --env-file=.env.local scripts/check-release.mjs` no ambiente correspondente. Esse check só verifica presença/formato básico; não comprova serviços operantes. Ainda exigidos: testes completos Auth/Storage/SMTP, revisão jurídica, marca aprovada, backup e restauração, limites de consumo, canais de privacidade e denúncias.
+Executar `node --env-file=.env.local scripts/check-release.mjs` no ambiente correspondente. Para implantação com cobranças reais, acrescentar `--billing`. O check consulta o Supabase alvo para confirmar a ativação do plano, além de verificar configurações locais. Ainda exigidos: testes completos Auth/Storage/SMTP, revisão jurídica, marca aprovada, backup e restauração, limites de consumo, canais de privacidade e denúncias.
 
 `LEGAL_APPROVED=true` só após revisão real dos textos, identificação do controlador e definição de bases legais e operadores. Em outros ambientes, robots impede indexação; robots não é controle de acesso.
+
+## Pix e troca da conta recebedora
+
+1. Aplique `202612020001_pix_reliability.sql` antes de publicar o aplicativo. A migração mantém o estado atual do plano. Se a cobrança ainda estiver desativada, ative-a quando o checkout estiver pronto com `update public.plan_settings set enabled = true where singleton;`. Os prestadores existentes recebem sete dias a partir da primeira ativação nesse banco. Quem já opera com a regra ativa mantém a vigência anterior.
+2. No primeiro deploy, mantenha `MERCADO_PAGO_ACCOUNT=legacy` para a aplicação que originou as cobranças existentes. As cobranças sem identificação foram marcadas como `legacy`. Se já houve mais de um recebedor, identifique os pedidos nas respectivas contas e ajuste `merchant_key` com base nos IDs confirmados antes de tirar a conta antiga de operação.
+3. Na troca para a igreja, use um identificador novo e estável e configure o Access Token e o segredo do webhook dessa aplicação. Passe as credenciais anteriores em `MERCADO_PAGO_PREVIOUS_ACCOUNTS`, como um array JSON com `key`, `accessToken` e `webhookSecret`. Configure os webhooks de Orders das duas aplicações para a mesma rota. Mantenha acesso às credenciais antigas enquanto houver pedidos pendentes ou possibilidade de atualização de pagamentos anteriores. Nunca reutilize um identificador para outra aplicação.
+4. Configure `CRON_SECRET` na Vercel. O cron diário chama `/api/rotinas/pix`, que concilia até 24 pedidos por chamada. Para volumes maiores ou atrasos menores, use um agendamento mais frequente compatível com seu plano ou um agendador externo com o mesmo cabeçalho de autorização. Monitore respostas 503, erros `PIX_RECONCILIATION_*` e reservas vencidas que continuam abertas.
+5. Se o provedor continuar indicando processamento ou a busca não encontrar uma tentativa cuja criação ficou incerta, confira a cobrança na conta recebedora pela referência local. Se o Mercado Pago confirmar que a cobrança nunca foi criada, encerre a reserva vencida com a instrução abaixo. Para pedidos encontrados, a conciliação usa o estado informado pelo Mercado Pago.
+6. Ao excluir uma conta, o HUB remove o vínculo e os dados de checkout, preservando a referência, o valor, o estado e as datas da cobrança para conciliação. Defina o prazo operacional de retenção desses registros antes de automatizar seu descarte.
+
+```sql
+update public.plan_pix_orders
+set status = 'failed', status_detail = 'confirmed_not_created', updated_at = now()
+where id = '<referência local confirmada pelo recebedor>'::uuid
+  and merchant_key = '<recebedor original>'
+  and order_id is null and status = 'creating' and expires_at <= now()
+returning id;
+```
 
 ## Backup e recuperação
 

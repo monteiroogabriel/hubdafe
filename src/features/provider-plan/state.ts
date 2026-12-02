@@ -19,8 +19,9 @@ export function planDate(value:string|null|undefined, withTime = false) {
 }
 export function paymentLabel(status:string,detail?:string|null) {
  if(status==='processed'&&detail==='accredited')return 'Confirmado';
+ if(status==='processed'&&detail==='partially_refunded')return 'Reembolsado em parte';
  if(status==='failed')return 'Não concluído';
- if(status==='refunded')return 'Reembolsado';
- if(status==='canceled')return 'Expirado ou cancelado';
+ if(status==='refunded'||status==='charged_back')return 'Estornado';
+ if(status==='canceled'||status==='expired')return 'Expirado ou cancelado';
  return 'Aguardando pagamento';
 }

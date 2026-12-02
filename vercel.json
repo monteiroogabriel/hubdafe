@@ -1,0 +1,5 @@
+{
+  "crons": [
+    { "path": "/api/rotinas/pix", "schedule": "15 9 * * *" }
+  ]
+}

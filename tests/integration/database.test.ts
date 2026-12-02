@@ -298,6 +298,16 @@ describe("Service presentations", () => {
 });
 
 describe('Annual Pix entitlements',()=>{
+ it('opens billing explicitly and grants existing accounts seven days from activation', async () => {
+  await db.exec('reset role');
+  await expect(rpc('reserve_pix_order',[a,'production'])).rejects.toThrow('BILLING_DISABLED');
+  const {rows:[account]} = await db.query<{id:string}>(
+   "insert into auth.users(id,email_confirmed_at,created_at) values (gen_random_uuid(),now(),now()-interval '30 days') returning id");
+  await db.exec("update public.plan_settings set enabled=true where singleton");
+  await identity(account.id);
+  const trial = await rpc<{ends_at:string;server_now:string}>('my_plan_trial');
+  expect(Date.parse(trial.ends_at)-Date.parse(trial.server_now)).toBeGreaterThan(6.99*86_400_000);
+ });
  it('anonymous and account owners cannot grant payment access',async()=>{
   await identity(a);
   await expect(rpc('record_pix_status',[a,'processed','accredited',new Date().toISOString(),null,null,'ORDfake'])).rejects.toThrow(/permission denied/);
@@ -311,15 +321,66 @@ describe('Annual Pix entitlements',()=>{
   expect(unpaid.rows[0].valid_until).toBeNull();
   const reserved=await rpc<{id:string}>('reserve_pix_order',[a,'production']);
   expect((await rpc<{id:string}>('reserve_pix_order',[a,'production'])).id).toBe(reserved.id);
-  const first=await rpc<{valid_until:string}>('record_pix_status',[reserved.id,'processed','accredited','2026-12-01T11:00:00Z',null,null,'ORDlive']);
-  const duplicate=await rpc<{valid_until:string}>('record_pix_status',[reserved.id,'processed','accredited','2026-12-01T11:00:00Z',null,null,'ORDlive']);
+  const paidAt = new Date(Date.now()-10000).toISOString();
+  const refundedAt = new Date().toISOString();
+  const first=await rpc<{valid_until:string}>('record_pix_status',[reserved.id,'processed','accredited',paidAt,null,null,'ORDlive']);
+  const duplicate=await rpc<{valid_until:string}>('record_pix_status',[reserved.id,'processed','accredited',paidAt,null,null,'ORDlive']);
   expect(duplicate.valid_until).toBe(first.valid_until);
   await expect(rpc('reserve_pix_order',[a,'production'])).rejects.toThrow(/PLAN_ACTIVE/);
-  await rpc('record_pix_status',[reserved.id,'refunded','refunded','2026-12-01T12:00:00Z',null,null,'ORDlive']);
-  await rpc('record_pix_status',[reserved.id,'processed','accredited','2026-12-01T11:00:00Z',null,null,'ORDlive']);
+  await rpc('record_pix_status',[reserved.id,'refunded','refunded',refundedAt,null,null,'ORDlive']);
+  await rpc('record_pix_status',[reserved.id,'processed','accredited',paidAt,null,null,'ORDlive']);
   const state=await db.query<{status:string}>('select status from public.plan_pix_orders where id=$1',[reserved.id]);
   expect(state.rows[0].status).toBe('refunded');
  });
+ it('removes a refunded year from a renewal and preserves the anonymized financial record on account deletion',async()=>{
+  await db.exec('reset role');
+  const {rows:[account]} = await db.query<{id:string}>(
+   "insert into auth.users(id,email_confirmed_at) values (gen_random_uuid(),now()) returning id");
+  const {rows:[previous]} = await db.query<{id:string}>(
+   "insert into public.plan_pix_orders (user_id,environment,amount,merchant_key) values ($1,'production',29.90,'legacy') returning id",[account.id]);
+  await rpc('record_pix_status',[previous.id,'processed','accredited','2024-01-15T12:00:00Z',null,null,'ORDprevious']);
+  const {rows:[renewal]} = await db.query<{id:string}>(
+   "insert into public.plan_pix_orders (user_id,environment,amount,merchant_key) values ($1,'production',29.90,'church') returning id",[account.id]);
+  await expect(rpc('record_pix_status',[renewal.id,'processed','accredited','2025-01-01T12:00:00Z',null,null,'ORDrenewal','legacy']))
+   .rejects.toThrow('PIX_ORDER_MISMATCH');
+  const args=[renewal.id,'processed','accredited','2025-01-01T12:00:00Z',null,null,'ORDrenewal','church'];
+  const recorded=await rpc<{valid_until:string}>('record_pix_status',args);
+  expect(new Date(recorded.valid_until).toISOString()).toBe('2026-01-15T12:00:00.000Z');
+  await rpc('record_pix_status',[previous.id,'refunded','refunded','2025-01-10T12:00:00Z',null,null,'ORDprevious']);
+  const {rows:[updated]} = await db.query<{valid_until:Date}>("select valid_until from public.plan_pix_orders where id=$1",[renewal.id]);
+  expect(new Date(updated.valid_until).toISOString()).toBe('2026-01-01T12:00:00.000Z');
+  await db.query("delete from auth.users where id=$1",[account.id]);
+  const {rows:[detached]} = await db.query<{detached_at:Date}>("select * from public.plan_pix_orders where id=$1",[renewal.id]);
+  expect(detached).toMatchObject({user_id:null,guest_email:null,guest_token_hash:null,qr_code:null,valid_until:null,order_id:'ORDrenewal',merchant_key:'church'});
+  expect(detached.detached_at).not.toBeNull();
+ });
+ it('leases pending items for reconciliation and frees the reservation after confirmed cancellation',async()=>{
+  await db.exec('reset role');
+  const {rows:[account]} = await db.query<{id:string}>(
+   "insert into auth.users(id,email_confirmed_at) values (gen_random_uuid(),now()) returning id");
+  const pending=await rpc<{id:string}>('reserve_pix_order',[account.id,'production','legacy']);
+  const release=await rpc<{enabled:boolean;missing_merchants:string[]}>('pix_release_status',[['church']]);
+  expect(release).toMatchObject({enabled:true,missing_merchants:['legacy']});
+  const first=await db.query<{id:string}>("select id from public.take_pix_reconciliation('production')");
+  expect(first.rows.some(row=>row.id===pending.id)).toBe(true);
+  const second=await db.query<{id:string}>("select id from public.take_pix_reconciliation('production')");
+  expect(second.rows.some(row=>row.id===pending.id)).toBe(false);
+  await rpc('record_pix_status',[pending.id,'canceled','canceled_transaction',new Date().toISOString(),null,null,'ORDcancel']);
+  const replacement=await rpc<{id:string;merchant_key:string}>('reserve_pix_order',[account.id,'production','church']);
+  expect(replacement.id).not.toBe(pending.id);
+  expect(replacement.merchant_key).toBe('church');
+ });
+});
+
+it('enforces the city limit in the database even for a direct authenticated save', async () => {
+ await db.exec('reset role');
+ const {rows:[account]} = await db.query<{id:string}>(
+  "insert into auth.users(id,email_confirmed_at) values (gen_random_uuid(),now()) returning id");
+ await identity(account.id);
+ const draft=await rpc<string>('start_draft');
+ const service_areas=Array.from({length:31},(_,index)=>({country:'BR',region:'SP',city:`Cidade ${index}`}));
+ await expect(rpc('save_revision',[draft,1,{...input(category),service_areas}])).rejects.toThrow('SERVICE_AREA_LIMIT');
+ expect(await rpc('save_revision',[draft,1,{...input(category),service_areas:service_areas.slice(0,30)}])).toBe(2);
 });
 
 describe('Pay before registration',()=>{

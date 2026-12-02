@@ -20,7 +20,7 @@ export function ProviderCheckout(){
   }catch(e){setError(e instanceof Error?e.message:'Tente novamente.');}finally{setBusy(false);inFlight.current=false;}
  },[]);
  const order=data?.order;
- const pending=!!order&&['action_required','processing'].includes(order.status);
+ const pending=!!order&&['created','action_required','processing'].includes(order.status);
  useEffect(()=>{if(!pending||!order)return;const timer=setInterval(()=>{if(!document.hidden)void generate(order.id);},15000);return()=>clearInterval(timer);},[pending,order,generate]);
  const summary=data?planState(data):null;
  return <><PaymentDevice/>
@@ -32,7 +32,7 @@ export function ProviderCheckout(){
    </div>
    {summary?.canRenew?<section className={styles.checkoutPanel} aria-labelledby="pix-title">
     <span className={styles.checkoutEyebrow}><QrCode size={18} aria-hidden="true"/>Pagamento via Pix</span>
-    <h2 id="pix-title">{pending?'Seu Pix está pronto':data.validUntil?'Renovar plano anual':'Ativar plano anual'}</h2>
+    <h2 id="pix-title">{pending&&order?.qr_code?'Seu Pix está pronto':data.validUntil?'Renovar plano anual':'Ativar plano anual'}</h2>
     <p className={styles.subscriptionPrice}><strong>{annualPrice}</strong><span>por ano</span></p>
     {data.environment==='test'&&<p className="notice">Ambiente de teste: simulação de R$ 50,00. Não pague pelo banco.</p>}
     {pending&&order?.qr_code?<>
@@ -40,7 +40,7 @@ export function ProviderCheckout(){
      <p className={styles.pixHint}>Escaneie pelo aplicativo do seu banco ou use o código abaixo.</p>
      <label className="field" htmlFor="pix-code">Pix Copia e Cola<textarea id="pix-code" readOnly value={order.qr_code} rows={2}/></label>
      <button className="button" onClick={async()=>{try{await navigator.clipboard.writeText(order.qr_code!);setCopied(true);}catch{setError('Selecione e copie o código acima.');}}}><Copy size={17} aria-hidden="true"/>{copied?'Código copiado':'Copiar código Pix'}</button>
-     <div className={styles.waitingPayment} role="status"><span/>Aguardando pagamento</div><p className={styles.pixHint}>A confirmação aparece automaticamente. Válido até {planDate(order.expires_at)}.</p>
+     <div className={styles.waitingPayment} role="status"><span/>Aguardando pagamento</div><p className={styles.pixHint}>A confirmação aparece automaticamente. Pague até {planDate(order.expires_at, true)}.</p>
      <button className={styles.refreshPayment} disabled={busy} onClick={()=>void generate(order.id)}><RefreshCw size={15} aria-hidden="true"/>{busy?'Verificando…':'Já paguei, verificar'}</button>
     </>:<><p>Um pagamento para um ano de acesso ao plano. Sem renovação automática.</p><ul className={styles.checkoutBenefits}><li><Check size={16}/>Plano ativado após a confirmação</li><li><Check size={16}/>Informações do perfil preservadas</li></ul><button className="button" disabled={busy||!data.configured} onClick={()=>void generate()}>{busy?'Gerando seu Pix…':'Gerar Pix de R$ 29,90'}<ArrowRight size={17} aria-hidden="true"/></button>{!data.configured&&<p className={styles.pixHint}>O pagamento está temporariamente indisponível.</p>}<p className={styles.pixHint}>A publicação do perfil depende da aprovação da liderança.</p></>}
     {error&&<div className={styles.checkoutError} role="alert"><AlertCircle size={18} aria-hidden="true"/><span>{error}</span></div>}

@@ -1,14 +1,22 @@
 import { test,expect } from '@playwright/test';
 test('home, navigation and mobile overflow',async({page})=>{
- await page.goto('/');await expect(page.getByRole('heading',{name:/Boas conexões/})).toBeVisible();
+ await page.goto('/');await expect(page.getByRole('heading',{name:'Encontre profissionais e contrate serviços.'})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
- await page.getByLabel('Que serviço você está procurando?').fill('Elétrica');await page.getByRole('button',{name:'Encontrar profissionais',exact:true}).click();
- await expect(page).toHaveURL(/profissionais\?q=/);await expect(page.getByRole('heading',{name:'Encontre quem pode ajudar.'})).toBeVisible();
+ await page.getByRole('link',{name:'Ver mais',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Encontre profissionais',exact:true})).toBeVisible();
+ await page.getByLabel('Serviço ou profissional').fill('Elétrica');
+ await expect(page).toHaveURL(/profissionais\?q=El%C3%A9trica/);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
 test('private routes redirect and signup has no false success',async({page})=>{
  await page.goto('/admin');await expect(page).toHaveURL(/entrar/);await page.goto('/dashboard');await expect(page).toHaveURL(/entrar/);
- await page.goto('/cadastro');await expect(page.getByRole('heading',{name:'Apresente seu talento.'})).toBeVisible();await expect(page.getByRole('button',{name:'Criar minha conta'})).toBeDisabled();
+ await page.goto('/cadastro');await expect(page.getByRole('heading',{name:'Crie sua conta.'})).toBeVisible();await expect(page.getByRole('button',{name:'Criar minha conta'})).toBeDisabled();
+});
+test('checkout is unavailable when Supabase is not configured', async ({ page }) => {
+  const response = await page.goto('/assinar');
+  expect(response?.ok()).toBe(true);
+  await expect(page.getByRole('heading', { name: 'Plano anual via Pix' })).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('O pagamento via Pix está temporariamente indisponível.');
 });
 test('manifest, safe offline shell and API restrictions',async({request})=>{
  const manifest=await request.get('/manifest.webmanifest');expect(manifest.ok()).toBe(true);expect((await manifest.json()).icons).toHaveLength(3);

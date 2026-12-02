@@ -3,6 +3,20 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { backendConfigured } from "@/lib/env";
 import { sessionClient } from "@/lib/supabase/server";
+import type { User } from "@supabase/supabase-js";
+
+type Session = { client: Awaited<ReturnType<typeof sessionClient>>; user: User };
+
+/** Deduplicate role reads across the authenticated layout and its page. */
+export const getUserRoles = cache(async function getUserRoles(session: Session) {
+  const { data, error } = await session.client
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", session.user.id);
+  if (error) throw new Error("ACCOUNT_ROLES_UNAVAILABLE");
+  return data ?? [];
+});
+
 export const requireUser = cache(async function requireUser() {
   if (!backendConfigured()) redirect("/entrar?notice=configuration");
   const client = await sessionClient();
@@ -14,12 +28,12 @@ export const requireUser = cache(async function requireUser() {
   if (planError) console.error('[plan] Unable to attach paid checkout', {code:planError.code});
   return { client, user };
 });
-export async function requireAdmin() {
+export const requireAdmin = cache(async function requireAdmin() {
   const result = await requireUser();
   const { data } = await result.client.rpc("is_administrator");
   if (!data) redirect("/dashboard?notice=admin-denied");
   return result;
-}
+});
 
 export async function requireProvider() {
   const result = await requireUser();

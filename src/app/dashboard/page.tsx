@@ -3,14 +3,14 @@ import { providerPlanPreviewEnabled } from '@/lib/env';
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, ArrowUpRight, Globe2, UserRound } from "lucide-react";
-import { requireUser } from "@/lib/security/auth";
+import { getUserRoles, requireUser } from "@/lib/security/auth";
 import { publication } from "@/features/providers/actions";
 import { statusNames } from "@/types/domain";
 import styles from "./overview.module.css";
 
 export default async function Dashboard() {
   const { client, user } = await requireUser();
-  const { data: roles } = await client.from("user_roles").select("role").eq("user_id",user.id);
+  const roles = await getUserRoles({ client, user });
   if (!roles?.some(role => role.role === "provider")) {
     redirect(roles?.some(role => role.role === "administrator") ? "/admin" : "/profissionais");
   }

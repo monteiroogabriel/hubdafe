@@ -96,6 +96,9 @@
 .workspace-header { display: flex; justify-content: space-between; align-items: center; min-height: 66px; gap: 8px; padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .workspace-header .brand-mark { max-width: 34px; max-height: 34px; }
 .workspace-header-actions { display: flex; align-items: center; gap: 4px; }
+.workspace-review-alert { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; }
+.workspace-review-alert:hover { background: var(--surface-muted); }
+.workspace-review-alert span { position: absolute; top: 2px; right: 0; min-width: 17px; padding: 1px 3px; border-radius: 12px; background: #9b352c; color: white; text-align: center; font-size: .66rem; font-weight: 700; line-height: 15px; }
 .workspace-switch, .workspace-logout { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 8px; font-size: .83rem; font-weight: 650; }
 .workspace-logout { min-width: 44px; border-radius: 8px; }
 .workspace-logout:hover { background: var(--surface-muted); }

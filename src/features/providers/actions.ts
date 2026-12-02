@@ -1,5 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { notifyAdministratorsOfReview } from "@/features/moderation/review-email";
 import { requireProvider } from "@/lib/security/auth";
 import { profileDraftSchema, profileSchema, type ProfileInput } from "@/lib/validation/schemas";
 import { safeError } from "@/lib/security/http";
@@ -84,6 +86,16 @@ export async function saveAndSubmitProfile(id: string, version: number, input: u
     p_revision: id, p_version: version, p_data: data.data, p_consent: consent,
   });
   if (error) return profileSaveError(error, session, id, data.data);
+  const ownerId = session.user.id;
+  after(async () => {
+    try {
+      await notifyAdministratorsOfReview(ownerId);
+    } catch (error) {
+      const code = error instanceof Error && /^review_email_(?:lookup_failed|http_\d+)$/.test(error.message)
+        ? error.message : "delivery_failed";
+      console.error("[review-email]", code);
+    }
+  });
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/perfil");
   revalidatePath("/admin");

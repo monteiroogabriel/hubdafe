@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { ArrowUpRight, CalendarDays, FolderOpen, LayoutGrid, LogOut, ShieldCheck, Tags, UserCog, UserRound, Users } from "lucide-react";
 import { providerPlanPath } from "@/features/provider-plan/plan";
 import { Brand } from "./brand";
+import { ReviewNotification } from "./review-notification";
 
 const memberLinks = [
   { href: "/dashboard", title: "Painel", icon: LayoutGrid },
@@ -37,6 +38,7 @@ export function Workspace({ children, admin = false, canAdmin = false, canProvid
         <div className="workspace-header-actions">
           {admin ? <Link className="workspace-switch" href={canProvide ? "/dashboard" : "/dashboard/seguranca"}>Área da conta <ArrowUpRight size={16} /></Link> :
             canAdmin && <Link className="workspace-switch" href="/admin">Administração <ArrowUpRight size={16} /></Link>}
+          {(admin || canAdmin) && <ReviewNotification />}
           <form action="/auth/operacao" method="post">
             <input type="hidden" name="mode" value="logout" />
             <button className="workspace-logout" aria-label="Sair da conta"><LogOut size={18} aria-hidden="true" /><span>Sair</span></button>

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";
-import { BrandMark } from "@/components/layout/brand";
 import { HomeServiceCarousel } from "@/components/home-service-carousel";
 import { categories } from "@/features/providers/queries";
 import { ProviderPricing } from "@/features/provider-plan/pricing";
@@ -15,22 +14,16 @@ export default async function Home() {
   return (
     <div className="home">
       <section className="home-intro">
-        <div className="container home-intro-grid">
-          <div>
-            <p className="home-label">Comunidade HUB da Fé</p>
-            <h1>Encontre profissionais <em>e contrate serviços.</em></h1>
-            <p className="home-lead">Conheça os profissionais da comunidade, explore o que oferecem e fale diretamente com quem pode ajudar.</p>
-          </div>
-          <aside className="home-community" aria-label="Sobre a lista de profissionais">
-            <div className="home-community-mark">
-              <BrandMark size={80} />
-              <span className="home-community-name">HUB <em>da Fé</em></span>
-            </div>
-            <div>
-              <h2>O que você encontra aqui?</h2>
-              <p><ShieldCheck size={18} aria-hidden="true" /> Uma lista de profissionais e empresas da comunidade que oferecem serviços e produtos. A liderança do HUB confirma o vínculo de cada pessoa antes de mostrar seu perfil.</p>
-            </div>
-          </aside>
+        <div className="container">
+          <h1>Encontre profissionais <em>e contrate serviços.</em></h1>
+          <p className="home-lead">Conheça os profissionais da comunidade e fale diretamente com quem pode ajudar.</p>
+          <Link className="button home-browse" href="/profissionais">
+            Encontrar serviços <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+          <p className="home-trust">
+            <ShieldCheck size={18} aria-hidden="true" />
+            A liderança confirma o vínculo de cada profissional com o HUB da Fé.
+          </p>
         </div>
       </section>
 

@@ -1,1 +1,31 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sem conexão — HUB da Fé</title><style>body{font:18px/1.6 Arial,sans-serif;color:#122f36;background:#fbfcfa;margin:0;padding:40px;max-width:600px}h1{font-size:32px}a{color:inherit}</style><h1>Vamos nos reconectar.</h1><p>Você está sem conexão. O diretório precisa de internet para mostrar informações atuais e proteger seus dados.</p><p>Nenhuma informação privada está disponível offline.</p><a href="/">Tentar novamente</a></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sem conexão — HUB da Fé</title>
+  <style>
+    body { font: 1rem/1.6 Arial, sans-serif; color: #122f36; background: #fbfcfa; margin: 0 auto; padding: 32px 20px; max-width: 36rem; }
+    h1 { line-height: 1.15; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+    button, a { box-sizing: border-box; display: inline-flex; align-items: center; min-height: 48px; font: inherit; }
+    button { padding: 8px 18px; border: 1px solid #122f36; border-radius: 8px; background: #122f36; color: white; cursor: pointer; }
+    a { color: inherit; }
+    :focus-visible { outline: 3px solid #bd8c27; outline-offset: 4px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Você está sem conexão.</h1>
+    <p>Reconecte-se à internet e tente novamente para voltar à página que estava acessando.</p>
+    <p>Nenhuma informação privada está disponível offline.</p>
+    <div class="actions">
+      <button type="button" id="retry">Tentar novamente</button>
+      <a href="/">Voltar ao início</a>
+    </div>
+  </main>
+  <script>
+    document.getElementById("retry").addEventListener("click", () => window.location.reload());
+  </script>
+</body>
+</html>

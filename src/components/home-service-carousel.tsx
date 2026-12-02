@@ -51,7 +51,7 @@ export function HomeServiceCarousel({ categories }: { categories: Category[] }) 
   return (
     <section className="home-popular" aria-label="Principais serviços">
       <div className="home-popular-heading">
-        <div><p className="home-label">O que você está procurando?</p><h2>Principais serviços</h2></div>
+        <div><h2>Principais serviços</h2></div>
         <div className="home-carousel-controls">
           <button type="button" aria-label="Serviços anteriores" aria-controls="home-services" disabled={!canGoBack} onClick={() => move(-1)}><ArrowLeft size={19} aria-hidden="true" /></button>
           <button type="button" aria-label="Próximos serviços" aria-controls="home-services" disabled={!canGoForward} onClick={() => move(1)}><ArrowRight size={19} aria-hidden="true" /></button>
@@ -73,7 +73,7 @@ export function HomeServiceCarousel({ categories }: { categories: Category[] }) 
           );
         })}
       </div>
-      <div className="home-directory-cta"><Link className="button home-directory-button" href="/profissionais">Ver mais <ArrowRight size={18} aria-hidden="true" /></Link></div>
+      <div className="home-directory-cta"><Link className="button home-directory-button" href="/profissionais">Ver todos os profissionais <ArrowRight size={18} aria-hidden="true" /></Link></div>
     </section>
   );
 }

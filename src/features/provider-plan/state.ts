@@ -12,9 +12,10 @@ export function planState(data: Pick<PlanData,'validUntil'|'trialEndsAt'|'server
   description:active?'Pagamento confirmado. A publicação do perfil continua sujeita à aprovação da liderança.':data.validUntil?'Renove a anuidade para continuar divulgando seu trabalho. Suas informações estão salvas.':trial?'Conheça o HUB e prepare seu perfil durante o período gratuito.':'Seu período gratuito terminou. Ative o plano anual para continuar.',
  };
 }
-export function planDate(value:string|null|undefined) {
+export function planDate(value:string|null|undefined, withTime = false) {
  if(!value||!Number.isFinite(Date.parse(value)))return '—';
- return new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'America/Sao_Paulo'}).format(new Date(value));
+ const time: Intl.DateTimeFormatOptions = withTime ? {hour:'2-digit',minute:'2-digit',hourCycle:'h23'} : {};
+ return new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'America/Sao_Paulo',...time}).format(new Date(value));
 }
 export function paymentLabel(status:string,detail?:string|null) {
  if(status==='processed'&&detail==='accredited')return 'Confirmado';

@@ -1,5 +1,6 @@
 import { sessionClient } from '@/lib/supabase/server';
 import { paymentConfigured, paymentEnvironment } from '@/features/provider-plan/mercado-pago';
+import { trialEndsAt } from '@/features/provider-plan/plan';
 export async function GET() {
  const client=await sessionClient();
  const {data:{user}}=await client.auth.getUser();
@@ -13,5 +14,5 @@ export async function GET() {
  ]);
  if(enabled.error||roles.error||orders.error||paid.error||history.error)return Response.json({error:'Não foi possível consultar seu plano agora. Tente novamente.'},{status:503});
  if(!enabled.data)return Response.json({error:'Esta conta está indisponível.'},{status:403});
- return Response.json({serverNow:new Date().toISOString(),history:history.data||[],validUntil:paid.data?.[0]?.valid_until||null,configured:paymentConfigured(),environment:paymentEnvironment(),administrator:roles.data?.some(r=>r.role==='administrator'),trialEndsAt:new Date(Date.parse(user.created_at)+7*86400000).toISOString(),order:orders.data?.[0]||null},{headers:{'Cache-Control':'private, no-store'}});
+ return Response.json({serverNow:new Date().toISOString(),history:history.data||[],validUntil:paid.data?.[0]?.valid_until||null,configured:paymentConfigured(),environment:paymentEnvironment(),administrator:roles.data?.some(r=>r.role==='administrator'),trialEndsAt:trialEndsAt(user.created_at),order:orders.data?.[0]||null},{headers:{'Cache-Control':'private, no-store'}});
 }

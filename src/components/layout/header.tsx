@@ -32,7 +32,7 @@ export function Header({ showPricingPreview = false }: { showPricingPreview?: bo
             <Link href="/#proposito" onClick={event => event.currentTarget.closest("details")?.removeAttribute("open")}>Sobre o HUB</Link>
             {showPricingPreview && <Link href="/#precos" onClick={event => event.currentTarget.closest("details")?.removeAttribute("open")}>Preços</Link>}
             <Link href="/entrar">Entrar</Link>
-            <Link href="/cadastro">Criar conta</Link>
+            <Link href={showPricingPreview ? "/#precos" : "/cadastro"} onClick={event => event.currentTarget.closest("details")?.removeAttribute("open")}>Criar conta</Link>
           </nav>
         </details>
       </div>

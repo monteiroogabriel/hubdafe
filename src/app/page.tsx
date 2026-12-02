@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const topics = await categories();
+  const showPricing = providerPlanPreviewEnabled();
 
   return (
     <div className="home">
@@ -48,12 +49,12 @@ export default async function Home() {
           <div className="home-join">
             <h3>Faz parte do HUB?</h3>
             <p>Cadastre-se para montar seu perfil e apresentar seus serviços à comunidade.</p>
-            <Link className="button light" href="/cadastro">Criar minha conta <ArrowRight size={17} aria-hidden="true" /></Link>
+            <Link className="button light" href={showPricing ? "#precos" : "/cadastro"}>Criar minha conta <ArrowRight size={17} aria-hidden="true" /></Link>
           </div>
         </div>
       </section>
 
-      {providerPlanPreviewEnabled() && <ProviderPricing />}
+      {showPricing && <ProviderPricing />}
     </div>
   );
 }

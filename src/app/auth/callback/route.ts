@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { appUrl } from "@/lib/env";
 import { publicClient, sessionClient } from "@/lib/supabase/server";
+import { claimPaidPlan } from "@/lib/security/auth";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
     const client = await sessionClient();
     const { error } = await client.auth.exchangeCodeForSession(code);
     if (!error) {
+      await claimPaidPlan(client);
       const destination = searchParams.get("next") === "/dashboard/seguranca?notice=email-updated"
         ? "/dashboard/seguranca?notice=email-updated"
         : searchParams.get("next") === "/dashboard/seguranca" ? "/dashboard/seguranca" : "/dashboard";

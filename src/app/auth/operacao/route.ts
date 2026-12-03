@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { sessionClient } from "@/lib/supabase/server";
+import { claimPaidPlan } from "@/lib/security/auth";
 import { appUrl, backendConfigured } from "@/lib/env";
 import { sameOrigin } from "@/lib/security/http";
 import { getCountries, parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/max";
@@ -52,5 +53,7 @@ export async function POST(request:Request){
  if(mode!=='login')return go('/entrar?notice=error');
  const {error}=await client.auth.signInWithPassword({email:email.data,password:password.data});
  if(error?.code==='email_not_confirmed')return go('/entrar?notice=confirm');
- return go(error?'/entrar?notice=error':'/dashboard');
+ if(error)return go('/entrar?notice=error');
+ await claimPaidPlan(client);
+ return go('/dashboard');
 }

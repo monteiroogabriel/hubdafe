@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, CalendarDays, FolderOpen, LayoutGrid, LogOut, ShieldCheck, Tags, UserCog, UserRound, Users } from "lucide-react";
 import { providerPlanPath } from "@/features/provider-plan/plan";
@@ -21,6 +21,14 @@ const adminLinks = [
   { href: "/admin/auditoria", title: "Auditoria", icon: FolderOpen },
   { href: "/admin/administradores", title: "Administradores", mobileTitle: "Admins", icon: UserCog },
 ];
+
+function WorkspaceLinkProgress() {
+  const { pending } = useLinkStatus();
+  return <>
+    <span className="workspace-nav-progress" data-pending={pending ? "true" : undefined} aria-hidden="true" />
+    <span className="sr-only" aria-live="polite" aria-atomic="true">{pending ? "Carregando…" : ""}</span>
+  </>;
+}
 
 export function Workspace({ children, admin = false, canAdmin = false, canProvide = true, showPlanPreview = false }: {
   children: React.ReactNode;
@@ -61,12 +69,13 @@ export function Workspace({ children, admin = false, canAdmin = false, canProvid
           const active = pathname === href || (index > 0 && pathname.startsWith(href + "/")) ||
             (admin && index === 0 && pathname.startsWith("/admin/perfis/"));
           return (
-            <Link prefetch={true} href={href} key={href} aria-current={active ? "page" : undefined}>
+            <Link href={href} key={href} aria-current={active ? "page" : undefined}>
               <Icon size={21} aria-hidden="true" />
               {"mobileTitle" in item && typeof item.mobileTitle === "string" ? <>
                 <span className="workspace-nav-full">{title}</span>
                 <span className="workspace-nav-short" aria-hidden="true">{item.mobileTitle}</span>
               </> : <span>{title}</span>}
+              <WorkspaceLinkProgress />
             </Link>
           );
         })}

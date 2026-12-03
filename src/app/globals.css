@@ -232,17 +232,17 @@ body:has(dialog[open]) { overflow:hidden; }
 
 /* Liquid glass treatment is scoped to authenticated workspaces. */
 .workspace-header {
-  background: rgba(255, 255, 255, .76);
-  border-bottom-color: rgba(255, 255, 255, .72);
-  backdrop-filter: blur(20px) saturate(155%);
-  -webkit-backdrop-filter: blur(20px) saturate(155%);
+  background: rgba(255, 255, 255, .78);
+  border-bottom-color: rgba(255, 255, 255, .76);
+  -webkit-backdrop-filter: blur(8px) saturate(155%);
+  backdrop-filter: blur(8px) saturate(155%);
 }
 .workspace-account-link {
-  background: rgba(255, 255, 255, .58);
-  border: 1px solid rgba(255, 255, 255, .78);
-  box-shadow: inset 0 1px rgba(255, 255, 255, .8), 0 3px 12px rgba(18, 47, 54, .08);
-  backdrop-filter: blur(14px) saturate(150%);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  background: rgba(255, 255, 255, .62);
+  border: 1px solid rgba(255, 255, 255, .84);
+  box-shadow: inset 0 1px rgba(255, 255, 255, .82), 0 3px 12px rgba(18, 47, 54, .08);
+  -webkit-backdrop-filter: blur(6px) saturate(150%);
+  backdrop-filter: blur(6px) saturate(150%);
 }
 .workspace-account-link:hover,
 .workspace-logout:hover,
@@ -251,21 +251,19 @@ body:has(dialog[open]) { overflow:hidden; }
   background: rgba(255, 255, 255, .82);
 }
 .workspace-notifications {
-  background: rgba(250, 252, 250, .88);
+  background: rgba(250, 252, 250, .9);
   border-color: rgba(255, 255, 255, .82);
   box-shadow: 0 16px 42px rgba(18, 47, 54, .2), inset 0 1px rgba(255, 255, 255, .9);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(10px) saturate(155%);
+  backdrop-filter: blur(10px) saturate(155%);
 }
 .dashboard-tile,
 .workspace-body .card,
 .workspace-body .filters,
 .workspace-body .editor section {
-  background: rgba(255, 255, 255, .76);
+  background: rgba(255, 255, 255, .86);
   border-color: rgba(255, 255, 255, .9);
-  box-shadow: 0 10px 28px rgba(18, 47, 54, .07), inset 0 1px rgba(255, 255, 255, .92);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: 0 8px 24px rgba(18, 47, 54, .07), inset 0 1px rgba(255, 255, 255, .92);
 }
 .dashboard-profile {
   background: rgba(255, 253, 250, .84);
@@ -276,21 +274,70 @@ body:has(dialog[open]) { overflow:hidden; }
   border-color: rgba(152, 176, 161, .8);
 }
 .workspace-nav {
-  border-color: rgba(255, 255, 255, .32);
-  background: linear-gradient(155deg, rgba(55, 59, 58, .86), rgba(27, 31, 30, .84));
-  box-shadow: inset 0 1px rgba(255, 255, 255, .24), 0 12px 34px rgba(15, 23, 22, .2);
-  backdrop-filter: blur(26px) saturate(165%);
-  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  isolation: isolate;
+  border-color: rgba(255, 255, 255, .38);
+  background: rgba(48, 52, 51, .72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .62),
+    inset 0 -1px 0 rgba(255, 255, 255, .14),
+    inset 0 0 0 1px rgba(255, 255, 255, .18),
+    0 10px 30px rgba(15, 23, 22, .22);
+  -webkit-backdrop-filter: blur(7px) saturate(160%);
+  backdrop-filter: blur(7px) saturate(160%);
 }
-.workspace-nav a { color: rgba(255, 255, 255, .82); }
+.workspace-nav::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+  background: radial-gradient(120% 70% at 25% 0%, rgba(255, 255, 255, .22), transparent 55%);
+}
+.workspace-nav a {
+  position: relative;
+  z-index: 1;
+  color: rgba(255, 255, 255, .88);
+  transition: background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
 .workspace-nav a:hover {
-  background: rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .1);
   color: #fff;
 }
 .workspace-nav a[aria-current="page"] {
   color: #fff;
-  background: linear-gradient(145deg, rgba(12, 15, 14, .84), rgba(23, 27, 26, .72));
-  box-shadow: inset 0 1px rgba(255, 255, 255, .16), 0 2px 9px rgba(0, 0, 0, .16);
+  background: linear-gradient(150deg, rgba(255, 255, 255, .27), rgba(255, 255, 255, .1));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .72),
+    inset 0 -1px 0 rgba(255, 255, 255, .12),
+    inset 0 0 0 1px rgba(255, 255, 255, .34),
+    0 3px 10px rgba(0, 0, 0, .16);
+  transform: translateY(-1px);
+}
+.workspace-nav a[aria-current="page"] svg { transform: scale(1.06); }
+.workspace-nav-progress {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 22px;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity .15s ease .12s;
+  transform: translateX(-50%) scaleX(.35);
+  transform-origin: center;
+}
+.workspace-nav-progress[data-pending="true"] {
+  opacity: .8;
+  animation: workspace-nav-pending .8s ease-in-out infinite alternate;
+}
+.workspace-nav a:has(.workspace-nav-progress[data-pending="true"]) {
+  background: linear-gradient(150deg, rgba(255, 255, 255, .25), rgba(255, 255, 255, .08));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .66), inset 0 0 0 1px rgba(255, 255, 255, .28);
+}
+@keyframes workspace-nav-pending {
+  to { opacity: .35; transform: translateX(-50%) scaleX(1); }
 }
 @media (max-width: 859px) {
   .workspace-nav {
@@ -304,8 +351,26 @@ body:has(dialog[open]) { overflow:hidden; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .workspace-header { background: rgba(255, 255, 255, .96); }
   .workspace-nav { background: #292e2d; }
-  .dashboard-tile,
-  .workspace-body .card,
-  .workspace-body .filters,
-  .workspace-body .editor section { background: rgba(255, 255, 255, .96); }
+}
+@media (min-width: 860px) {
+  .workspace-nav { position: relative; }
+  .workspace-nav-progress { top: 50%; right: 6px; bottom: auto; left: auto; }
+  .workspace-nav-progress[data-pending="true"] { transform: translateY(-50%) scaleX(.35); }
+  @keyframes workspace-nav-pending {
+    to { opacity: .35; transform: translateY(-50%) scaleX(1); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-nav a { transition: none; }
+  .workspace-nav-progress { transition: none; }
+  .workspace-nav-progress[data-pending="true"] { animation: none; opacity: 1; transform: translateX(-50%); }
+}
+@media (min-width: 860px) and (prefers-reduced-motion: reduce) {
+  .workspace-nav-progress[data-pending="true"] { transform: translateY(-50%); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .workspace-header,
+  .workspace-account-link,
+  .workspace-notifications { background: #fff; }
+  .workspace-nav { background: #303433; }
 }

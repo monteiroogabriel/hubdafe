@@ -7,6 +7,11 @@ import type { User } from "@supabase/supabase-js";
 
 type Session = { client: Awaited<ReturnType<typeof sessionClient>>; user: User };
 
+export async function claimPaidPlan(client: Session["client"]) {
+  const { error } = await client.rpc("claim_paid_plan");
+  if (error) console.error("[plan] Unable to attach paid checkout", { code: error.code });
+}
+
 /** Deduplicate role reads across the authenticated layout and its page. */
 export const getUserRoles = cache(async function getUserRoles(session: Session) {
   const { data, error } = await session.client
@@ -24,8 +29,6 @@ export const requireUser = cache(async function requireUser() {
   if (!user) redirect("/entrar");
   const { data: enabled } = await client.rpc("account_enabled");
   if (!enabled) redirect("/entrar?notice=blocked");
-  const {error:planError} = await client.rpc('claim_paid_plan');
-  if (planError) console.error('[plan] Unable to attach paid checkout', {code:planError.code});
   return { client, user };
 });
 export const requireAdmin = cache(async function requireAdmin() {

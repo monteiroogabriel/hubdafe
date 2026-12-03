@@ -55,7 +55,10 @@
 .home-empty { display: flex; align-items: flex-start; gap: 13px; padding: 19px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .home-empty h3 { font-weight: 700; font-size: 1.05rem; margin-bottom: 5px; }
 .home-empty p { margin: 0; font-size: .93rem; }
-.home-about { color: white; background: var(--navy); }
+.home-about,
+main:has(> .home) + footer { color: white; background: var(--navy); }
+main:has(> .home) + footer { border-top-color: #ffffff33; }
+main:has(> .home) + footer p { color: #d5e1de; }
 .home-about-grid { display: grid; gap: 22px; }
 .home-about h2 { margin-bottom: 10px; }
 .home-about p { color: #d5e1de; max-width: 52ch; }

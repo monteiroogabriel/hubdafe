@@ -273,48 +273,35 @@ body:has(dialog[open]) { overflow:hidden; }
   background: rgba(252, 254, 250, .9);
   border-color: rgba(152, 176, 161, .8);
 }
+/* The shell transmits page color. A separate lens moves over the destinations. */
 .workspace-nav {
+  --glass-edge: 5px;
+  --glass-lens:
+    radial-gradient(ellipse at 18% 0%, rgb(255 255 255 / .95), transparent 55%),
+    radial-gradient(ellipse at 92% 105%, rgb(206 242 226 / .67), transparent 62%),
+    linear-gradient(155deg, rgb(255 255 255 / .29), rgb(234 246 239 / .12));
+  --glass-rim:
+    inset 0 1px 1px rgb(255 255 255 / .98),
+    inset 0 -1px 2px rgb(255 255 255 / .88),
+    inset 0 0 0 1px rgb(27 80 67 / .15),
+    0 3px 8px rgb(19 53 45 / .15);
   isolation: isolate;
-  border-color: rgba(255, 255, 255, .38);
-  background: rgba(48, 52, 51, .72);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .62),
-    inset 0 -1px 0 rgba(255, 255, 255, .14),
-    inset 0 0 0 1px rgba(255, 255, 255, .18),
-    0 10px 30px rgba(15, 23, 22, .22);
-  -webkit-backdrop-filter: blur(7px) saturate(160%);
-  backdrop-filter: blur(7px) saturate(160%);
-}
-.workspace-nav::before {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  border-radius: inherit;
-  content: "";
-  pointer-events: none;
-  background: radial-gradient(120% 70% at 25% 0%, rgba(255, 255, 255, .22), transparent 55%);
+  border-color: rgb(30 69 60 / .16);
+  background: linear-gradient(172deg, rgb(255 255 255 / .68), rgb(249 254 251 / .55) 48%, rgb(223 241 232 / .48));
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / .92), inset 0 -1px 1px rgb(255 255 255 / .72),
+    0 9px 27px rgb(24 58 48 / .13), 0 2px 6px rgb(24 58 48 / .08);
+  -webkit-backdrop-filter: blur(9px) saturate(155%);
+  backdrop-filter: blur(9px) saturate(155%);
 }
 .workspace-nav a {
   position: relative;
   z-index: 1;
-  color: rgba(255, 255, 255, .88);
-  transition: background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  color: #233e38;
+  text-shadow: 0 1px 3px rgb(255 255 255 / .92);
+  transition: color .18s ease, background-color .18s ease;
 }
-.workspace-nav a:hover {
-  background: rgba(255, 255, 255, .1);
-  color: #fff;
-}
-.workspace-nav a[aria-current="page"] {
-  color: #fff;
-  background: linear-gradient(150deg, rgba(255, 255, 255, .27), rgba(255, 255, 255, .1));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .72),
-    inset 0 -1px 0 rgba(255, 255, 255, .12),
-    inset 0 0 0 1px rgba(255, 255, 255, .34),
-    0 3px 10px rgba(0, 0, 0, .16);
-  transform: translateY(-1px);
-}
-.workspace-nav a[aria-current="page"] svg { transform: scale(1.06); }
+.workspace-nav a:hover { background: rgb(255 255 255 / .28); color: #12392e; }
+.workspace-nav a[aria-current="page"] { color: #103f31; }
 .workspace-nav-progress {
   position: absolute;
   bottom: 5px;
@@ -332,28 +319,65 @@ body:has(dialog[open]) { overflow:hidden; }
   opacity: .8;
   animation: workspace-nav-pending .8s ease-in-out infinite alternate;
 }
-.workspace-nav a:has(.workspace-nav-progress[data-pending="true"]) {
-  background: linear-gradient(150deg, rgba(255, 255, 255, .25), rgba(255, 255, 255, .08));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .66), inset 0 0 0 1px rgba(255, 255, 255, .28);
-}
 @keyframes workspace-nav-pending {
   to { opacity: .35; transform: translateX(-50%) scaleX(1); }
 }
 @media (max-width: 859px) {
   .workspace-nav {
     inset: auto 14px calc(10px + env(safe-area-inset-bottom, 0px));
-    padding: 6px 8px;
-    border: 1px solid rgba(255, 255, 255, .34);
-    border-radius: 30px;
+    padding: var(--glass-edge);
+    border: 1px solid rgb(30 69 60 / .18);
+    border-radius: 999px;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
   }
-  .workspace-nav a { min-height: 60px; border-radius: 24px; }
+  .workspace-nav::before {
+    position: absolute;
+    z-index: 0;
+    inset: var(--glass-edge) auto var(--glass-edge) var(--glass-edge);
+    width: calc((100% - 2 * var(--glass-edge)) / var(--glass-tabs));
+    border-radius: 999px;
+    content: "";
+    pointer-events: none;
+    opacity: 0;
+    background: var(--glass-lens);
+    box-shadow: var(--glass-rim);
+    -webkit-backdrop-filter: saturate(125%) brightness(1.09);
+    backdrop-filter: saturate(125%) brightness(1.09);
+    transform: translateX(calc(var(--glass-drag, var(--glass-index)) * 100%)) scale(var(--glass-scale, 1));
+    transition: transform 280ms cubic-bezier(.16, 1, .3, 1), opacity 150ms ease;
+  }
+  .workspace-nav[data-has-selection="true"]::before { opacity: 1; }
+  .workspace-nav[data-dragging]::before {
+    --glass-scale: 1.055;
+    transition: none;
+  }
+  .workspace-nav a {
+    min-height: 60px;
+    border-radius: 999px;
+    -webkit-touch-callout: none;
+  }
+  .workspace-nav a[aria-current="page"] { background: transparent; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .workspace-header { background: rgba(255, 255, 255, .96); }
-  .workspace-nav { background: #292e2d; }
+  .workspace-nav { background: #edf5f0; }
 }
 @media (min-width: 860px) {
-  .workspace-nav { position: relative; }
+  .workspace-nav {
+    position: relative;
+    align-self: start;
+    margin: 18px 0 18px 12px;
+    padding: 8px;
+    border: 1px solid rgb(30 69 60 / .16);
+    border-radius: 24px;
+  }
+  .workspace-nav a { border-radius: 17px; }
+  .workspace-nav a[aria-current="page"] {
+    background: var(--glass-lens);
+    box-shadow: var(--glass-rim);
+  }
   .workspace-nav-progress { top: 50%; right: 6px; bottom: auto; left: auto; }
   .workspace-nav-progress[data-pending="true"] { transform: translateY(-50%) scaleX(.35); }
   @keyframes workspace-nav-pending {
@@ -361,7 +385,8 @@ body:has(dialog[open]) { overflow:hidden; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .workspace-nav a { transition: none; }
+  .workspace-nav a, .workspace-nav::before { transition: none; }
+  .workspace-nav[data-dragging]::before { --glass-scale: 1; }
   .workspace-nav-progress { transition: none; }
   .workspace-nav-progress[data-pending="true"] { animation: none; opacity: 1; transform: translateX(-50%); }
 }
@@ -372,5 +397,11 @@ body:has(dialog[open]) { overflow:hidden; }
   .workspace-header,
   .workspace-account-link,
   .workspace-notifications { background: #fff; }
-  .workspace-nav { background: #303433; }
+  .workspace-nav {
+    --glass-lens: #d6eae0;
+    background: #f3f8f5;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .workspace-nav::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

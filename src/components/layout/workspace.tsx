@@ -1,9 +1,11 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, CalendarDays, FolderOpen, LayoutGrid, LogOut, ShieldCheck, Tags, UserCog, UserRound, Users } from "lucide-react";
 import { providerPlanPath } from "@/features/provider-plan/plan";
+import { useWorkspaceSwipe } from "./workspace-swipe";
 import { Brand } from "./brand";
 import { ReviewNotification } from "./review-notification";
 
@@ -38,9 +40,18 @@ export function Workspace({ children, admin = false, canAdmin = false, canProvid
   showPlanPreview?: boolean;
 }) {
   const pathname = usePathname();
+  const links = admin ? adminLinks : !canProvide ? [
+    { href: "/profissionais", title: "Serviços", icon: Users },
+    { href: "/dashboard/seguranca", title: "Minha conta", icon: ShieldCheck },
+  ] : showPlanPreview ? previewMemberLinks : memberLinks;
+  const active = links.findIndex(({ href }, index) =>
+    pathname === href || (index > 0 && pathname.startsWith(href + "/")) ||
+    (admin && index === 0 && pathname.startsWith("/admin/perfis/")),
+  );
+  const { nav, body, selected, ...touchHandlers } = useWorkspaceSwipe(links, active, pathname);
 
   return (
-    <div className="workspace">
+    <div className="workspace" {...touchHandlers}>
       <header className="workspace-header">
         <Brand href="/dashboard" />
         <div className="workspace-header-actions">
@@ -61,15 +72,16 @@ export function Workspace({ children, admin = false, canAdmin = false, canProvid
           </form>
         </div>
       </header>
-      <nav className={admin ? "workspace-nav workspace-nav-admin" : "workspace-nav"} aria-label={admin ? "Navegação administrativa" : "Navegação da conta"}>
-        {(admin ? adminLinks : !canProvide ? [
-          { href: "/profissionais", title: "Serviços", icon: Users },
-          { href: "/dashboard/seguranca", title: "Minha conta", icon: ShieldCheck },
-        ] : showPlanPreview ? previewMemberLinks : memberLinks).map(({ href, title, icon: Icon, ...item }, index) => {
-          const active = pathname === href || (index > 0 && pathname.startsWith(href + "/")) ||
-            (admin && index === 0 && pathname.startsWith("/admin/perfis/"));
+      <nav
+        ref={nav}
+        className="workspace-nav"
+        aria-label={admin ? "Navegação administrativa" : "Navegação da conta"}
+        data-has-selection={selected >= 0}
+        style={{ "--glass-index": selected, "--glass-tabs": links.length } as CSSProperties}
+      >
+        {links.map(({ href, title, icon: Icon, ...item }, index) => {
           return (
-            <Link href={href} key={href} aria-current={active ? "page" : undefined}>
+            <Link href={href} key={href} aria-current={index === active ? "page" : undefined}>
               <Icon size={21} aria-hidden="true" />
               {"mobileTitle" in item && typeof item.mobileTitle === "string" ? <>
                 <span className="workspace-nav-full">{title}</span>
@@ -80,7 +92,7 @@ export function Workspace({ children, admin = false, canAdmin = false, canProvid
           );
         })}
       </nav>
-      <div className="workspace-body page">
+      <div ref={body} className="workspace-body page">
         {children}
       </div>
     </div>

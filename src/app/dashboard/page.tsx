@@ -18,21 +18,22 @@ export default async function Dashboard() {
     .select("id, status, published_revision_id, slug, is_active")
     .eq("owner_user_id", user.id)
     .maybeSingle();
-  const { data: revision } = profile ? await client.from("provider_revisions")
-    .select("state, provider_message")
-    .eq("provider_id", profile.id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle() : { data: null };
-
-  const { data: avatar } = profile?.status === "approved" && profile.is_active && profile.published_revision_id
-    ? await client.from("provider_documents")
-      .select("file_assets(public_key,state)")
-      .eq("revision_id", profile.published_revision_id)
-      .eq("kind", "avatar")
+  const [{ data: revision }, { data: avatar }] = await Promise.all([
+    profile ? client.from("provider_revisions")
+      .select("state, provider_message")
+      .eq("provider_id", profile.id)
+      .order("created_at", { ascending: false })
       .limit(1)
-      .maybeSingle()
-    : { data: null };
+      .maybeSingle() : { data: null },
+    profile?.status === "approved" && profile.is_active && profile.published_revision_id
+      ? client.from("provider_documents")
+        .select("file_assets(public_key,state)")
+        .eq("revision_id", profile.published_revision_id)
+        .eq("kind", "avatar")
+        .limit(1)
+        .maybeSingle()
+      : { data: null },
+  ]);
   const asset = avatar?.file_assets as unknown as { public_key: string; state: string } | null;
   const avatarKey = asset?.state === "ready" ? asset.public_key : null;
 

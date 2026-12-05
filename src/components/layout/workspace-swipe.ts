@@ -31,6 +31,7 @@ export function useWorkspaceSwipe(links: readonly { href: string }[], active: nu
   const body = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const previous = useRef(active);
+  const swipeDestination = useRef<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [destination, setDestination] = useState(active);
   const selected = isPending ? destination : active;
@@ -43,9 +44,11 @@ export function useWorkspaceSwipe(links: readonly { href: string }[], active: nu
 
   useLayoutEffect(() => {
     const direction = Math.sign(active - previous.current);
+    const navigatedBySwipe = swipeDestination.current === pathname;
+    swipeDestination.current = null;
     previous.current = active;
     reset();
-    if (!direction || active < 0 ||
+    if (!navigatedBySwipe || !direction || active < 0 ||
       !matchMedia("(max-width: 859px) and (prefers-reduced-motion: no-preference)").matches) return;
 
     const animation = body.current?.animate(
@@ -105,6 +108,7 @@ export function useWorkspaceSwipe(links: readonly { href: string }[], active: nu
     const href = links[next]?.href;
     if (Math.abs(dx) < threshold || next === active || !href) return;
 
+    swipeDestination.current = href;
     setDestination(next);
     startTransition(() => router.push(href));
   }

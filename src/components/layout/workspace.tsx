@@ -55,12 +55,12 @@ export function Workspace({ children, admin = false, canAdmin = false, canProvid
       <header className="workspace-header">
         <Brand href="/dashboard" />
         <div className="workspace-header-actions">
-          {admin ? <Link className="workspace-switch workspace-account-link" href={canProvide ? "/dashboard" : "/dashboard/seguranca"} aria-label="Voltar à área da conta">
+          {admin ? <Link prefetch className="workspace-switch workspace-account-link" href={canProvide ? "/dashboard" : "/dashboard/seguranca"} aria-label="Voltar à área da conta">
             <ArrowLeft size={16} aria-hidden="true" />
             <span className="workspace-account-full">Área da conta</span>
             <span className="workspace-account-short">Conta</span>
           </Link> :
-            canAdmin && <Link className="workspace-switch workspace-account-link" href="/admin" aria-label="Abrir administração">
+            canAdmin && <Link prefetch className="workspace-switch workspace-account-link" href="/admin" aria-label="Abrir administração">
               <span className="workspace-account-full">Administração</span>
               <span className="workspace-account-short">Admin</span>
               <ArrowUpRight size={16} aria-hidden="true" />
@@ -81,7 +81,9 @@ export function Workspace({ children, admin = false, canAdmin = false, canProvid
       >
         {links.map(({ href, title, icon: Icon, ...item }, index) => {
           return (
-            <Link href={href} key={href} aria-current={index === active ? "page" : undefined}>
+            <Link href={href} key={href}
+              prefetch={href !== "/profissionais" && href !== pathname ? true : undefined}
+              aria-current={index === active ? "page" : undefined}>
               <Icon size={21} aria-hidden="true" />
               {"mobileTitle" in item && typeof item.mobileTitle === "string" ? <>
                 <span className="workspace-nav-full">{title}</span>

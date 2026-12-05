@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
   images: { unoptimized: true },
+  // Keep the prefetched tabs briefly in this browser's router memory.
+  // Dynamic pages not explicitly prefetched still load fresh data on navigation.
+  experimental: { staleTimes: { static: 30 } },
   async headers() {
     return [{ source: "/(.*)", headers: [
       { key: "X-Content-Type-Options", value: "nosniff" },

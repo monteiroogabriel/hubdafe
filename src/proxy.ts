@@ -15,7 +15,9 @@ export async function proxy(request: NextRequest) {
       values.forEach(({ name, value, options }) => response.cookies.set(name, value, { ...options, httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" }));
     } },
   });
-  await client.auth.getUser();
+  // Refresh the session cookie here. Protected pages and APIs verify the user
+  // with Auth before returning private data.
+  await client.auth.getClaims();
   return response;
 }
 export const config = { matcher: ["/((?!_next/static|_next/image|icons/|sw.js|offline.html|favicon.ico).*)"] };

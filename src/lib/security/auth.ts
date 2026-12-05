@@ -22,18 +22,27 @@ export const getUserRoles = cache(async function getUserRoles(session: Session) 
   return data ?? [];
 });
 
-export const requireUser = cache(async function requireUser() {
+const getProtectedClient = cache(async function getProtectedClient() {
   if (!backendConfigured()) redirect("/entrar?notice=configuration");
-  const client = await sessionClient();
-  const { data: { user } } = await client.auth.getUser();
+  return sessionClient();
+});
+
+export const requireUser = cache(async function requireUser() {
+  const client = await getProtectedClient();
+  const [{ data: { user } }, { data: enabled }] = await Promise.all([
+    client.auth.getUser(),
+    client.rpc("account_enabled"),
+  ]);
   if (!user) redirect("/entrar");
-  const { data: enabled } = await client.rpc("account_enabled");
   if (!enabled) redirect("/entrar?notice=blocked");
   return { client, user };
 });
 export const requireAdmin = cache(async function requireAdmin() {
-  const result = await requireUser();
-  const { data } = await result.client.rpc("is_administrator");
+  const client = await getProtectedClient();
+  const [result, { data }] = await Promise.all([
+    requireUser(),
+    client.rpc("is_administrator"),
+  ]);
   if (!data) redirect("/dashboard?notice=admin-denied");
   return result;
 });

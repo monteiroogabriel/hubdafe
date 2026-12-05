@@ -35,3 +35,5 @@
   margin-top: 10px;
   font-size: .85rem;
 }
+
+.avatar { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }

@@ -25,6 +25,17 @@ export default async function Dashboard() {
     .limit(1)
     .maybeSingle() : { data: null };
 
+  const { data: avatar } = profile?.status === "approved" && profile.is_active && profile.published_revision_id
+    ? await client.from("provider_documents")
+      .select("file_assets(public_key,state)")
+      .eq("revision_id", profile.published_revision_id)
+      .eq("kind", "avatar")
+      .limit(1)
+      .maybeSingle()
+    : { data: null };
+  const asset = avatar?.file_assets as unknown as { public_key: string; state: string } | null;
+  const avatarKey = asset?.state === "ready" ? asset.public_key : null;
+
   const published = Boolean(profile?.published_revision_id);
   const revisionLabel = published && revision?.state === "pending_review"
     ? "Alterações em revisão"
@@ -42,7 +53,7 @@ export default async function Dashboard() {
       <div className="dashboard-overview">
         <section className={`dashboard-tile dashboard-profile ${styles.profile}`} data-status={profile?.status}>
           <div className="tile-top">
-            <span className={`tile-icon ${styles.icon}`}><UserRound size={22} aria-hidden="true" /></span>
+            <span className={`tile-icon ${styles.icon}`}>{avatarKey ? <img className={styles.avatar} src={`/api/arquivos/${avatarKey}`} alt="" width={44} height={44} /> : <UserRound size={22} aria-hidden="true" />}</span>
             <span className={`badge ${styles.status}`} data-status={profile?.status}>{profile ? statusNames[profile.status] : "Perfil ainda não criado"}</span>
           </div>
           <h2>Meu perfil e serviços</h2>

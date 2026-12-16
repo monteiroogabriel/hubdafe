@@ -22,13 +22,24 @@ export function ReviewFilter({ value, options }: {
 
   return (
     <>
-      <label className={`field ${styles.filters}`}>
-        Mostrar
-        <select name="estado" value={selection} onChange={event => apply(event.target.value)}>
-          {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select>
-      </label>
+      <AdminFilterSelect name="estado" value={selection} options={options} onChange={apply} />
       <span className="sr-only" role="status">{pending ? "Atualizando resultados…" : ""}</span>
     </>
+  );
+}
+
+export function AdminFilterSelect({ name, value, options, onChange }: {
+  name: string;
+  value: string;
+  options: ReadonlyArray<{ value: string; label: string }>;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className={`field ${styles.filters}`}>
+      Mostrar
+      <select name={name} value={value} onChange={event => onChange(event.target.value)}>
+        {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+    </label>
   );
 }

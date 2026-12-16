@@ -1,19 +1,26 @@
 {
-  "version": 2,
   "skills": {
     "application-security-testing": {
-      "source": "usestrix/strix",
       "commit": "e458d8a76152c34f35965326cf484f7803be923f",
-      "sourceType": "github",
+      "computedHash": "28c343b8c5cf3dd8daf7dda199d387761132b80f47648eb8aeb08502e158c446",
       "skillPath": "skills/application-security-testing/SKILL.md",
-      "computedHash": "28c343b8c5cf3dd8daf7dda199d387761132b80f47648eb8aeb08502e158c446"
+      "source": "usestrix/strix",
+      "sourceType": "github"
     },
     "find-skills": {
-      "source": "vercel-labs/skills",
       "commit": "e097e34892e30a76539f93a228a84a321321c2f7",
-      "sourceType": "github",
+      "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f",
       "skillPath": "skills/find-skills/SKILL.md",
-      "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f"
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
+    "performance-optimization": {
+      "commit": "d4299f1d51365adc7731c09ea19d8567244ef54e",
+      "computedHash": "99db080cb2c714b92c9096447fbb8e2faa60180f36ed62acedac456140ca26e3",
+      "skillPath": "skills/performance-optimization/SKILL.md",
+      "source": "Noorkhalel/saas-ai-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
